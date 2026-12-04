@@ -2,6 +2,11 @@
 	"$schema": "https://turbo.build/schema.json",
 	"ui": "tui",
 	"tasks": {
+		"//#check:bundle": {
+			"dependsOn": ["cyber-mux#build"],
+			"cache": false,
+			"outputs": []
+		},
 		"//#check:ci": {
 			"cache": false,
 			"outputs": []
@@ -38,6 +43,7 @@
 		},
 		"verify": {
 			"dependsOn": [
+				"//#check:bundle",
 				"//#check:ci",
 				"//#check:features",
 				"//#check:plugin",
