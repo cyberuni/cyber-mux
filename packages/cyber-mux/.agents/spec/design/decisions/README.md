@@ -2522,3 +2522,91 @@ Decisions (`clibuilder-mux-plugin` — replace commander with clibuilder, and mo
 - **clibuilder 11.2.2 at minimum** — DECIDED: 11.2.0 left `esm/invocation/argv.internal.js` out of
   its tarball and could not be imported (clibuilder#617, fixed in 11.2.1), and 11.2.1 still dropped
   falsy values (#620, fixed in 11.2.2).
+
+Decisions (`273-toon-default` — should the default format switch from `text` to `toon`, issue #273):
+
+- **status: PROPOSED.** Nothing below is decided. This entry lays out what a switch would break and the
+  options. It becomes a DECIDED entry when the Council picks one.
+
+- **the question** — #272 moved the CLI to clibuilder's `output: 'axi'` and kept `format: 'text'`
+  (`cli.ts`, `createCli`). AXI rule 1 says TOON by default. A bare invocation (no `--format`, no
+  `--json`) prints whatever the default is, so the switch changes what every bare caller reads.
+
+- **what changes, measured** — every command was run on a throwaway tmux server with clibuilder
+  12.2.0, once with `--format text` and once with `--format toon`. **Exit codes are the same in both
+  formats**, so a caller that only checks the status (`exists`, `wait`, `template validate`) is not
+  affected. What a caller reads on stdout changes as follows:
+
+  | command | `text` (today) | `toon` |
+  | --- | --- | --- |
+  | `mode` | `tmux` | `backend: tmux` |
+  | `exists <pane>` | `live` / `gone` | `pane: %0` + `live: true` / `live: false` |
+  | `read <pane>` | the captured lines, raw | `pane: %0`, `text: "echo hi\necho again"` (one escaped string), `truncated: false` |
+  | `doctor` | aligned fields + an `export CYBER_MUX=… CYBER_MUX_PANE=…` pin line | `mux:` `via:` `pane:` `backend:`, **no pin line** |
+  | `list`, bare `cyber-mux` | `PANE LABEL HARNESS CWD` table | `panes[n]{id,mux,floating,cwd}:` rows |
+  | `open` | `pane  %2` | `pane: %4`, `workspace: null` |
+  | `wait` | `pane` / `matched` / `line` | `pane` / `matched` / `output` / `matchedLine` |
+  | `agent status` | `pane  %0` | `pane: %0`, `agentStatus: null` |
+  | `worktree list` | `BRANCH ROOT WORKSPACE` table with `(*)` / `(removable)` marks | `worktrees[n]{root,detached,linked,prunable,head,branch,merged,mergedSignal,dirty}:` rows |
+  | `worktree add`, `provision` | `root` / `branch` (/ `action`) fields | the same keys with `:`, plus `pane` / `workspace` / `reused` |
+  | `worktree prune` | `WOULD REMOVE` / `SKIPPED` tables + `help:` list | `applied`, `removed[n]{…}`, `skipped[n]{…}`, `help[n]:` |
+  | `template list`, `template save` | `(none)`, `path  <file>` | `templates: []`, `path: <file>` |
+  | any error | `error:`, `code:`, blank line, `help:` bullet list | `error:`, `code:`, `help[n]: "…"` on one line |
+
+  Unchanged: `template show` (always the template's JSON), the verbs that print nothing on success
+  (`send text`, `send keys`, `submit`, `focus`, `close`, `worktree remove`, a valid `template
+  validate`). `--help` changes as well: the usage page becomes TOON records (`name:`, `usage:`,
+  `examples[n]{…}`, `globalOptions[n]{…}`). The three that scripts read bare break hardest: `mode` and `exists` gain a
+  key, and `read` stops being line-oriented, so `cyber-mux read <pane> | grep …` no longer matches
+  lines.
+
+- **who reads the bare output** — searched this repo and every cyberuni sibling repo (main checkouts)
+  plus the installed plugin copies:
+  - **No sibling repo runs the CLI.** cyberlegion and cyberfleet import the library (`cyber-mux`,
+    `cyber-mux/worktree`), which a format default does not touch. No host CLI mounts
+    `cyber-mux/plugin`; a host that did would already answer in its own format (clibuilder 12
+    defaults to `toon`), not in this one's.
+  - **The `/mux` skill** already appends `--format agent` when the user gave none, so its command
+    output is not affected. It decides whether to append the flag by reading `--help`, which would
+    turn to TOON. The `format` option is still listed there, as a `globalOptions` row. The `setup-tmux` wrapper runs `focus --back` and `--version` and ignores stdout.
+  - **In-repo readers that would need `--format text` or an update:** the website's
+    `cli/mode.md` example (`[ "$(cyber-mux mode)" = "none" ]`); `cli.herdr.integration.test.ts`,
+    which runs a bare `worktree add` and matches `^help:$`; and the docs that state the default
+    (`cli/index.md`, `concepts/axi.md` "the default" and "What's still catching up").
+  - **Unknown:** scripts outside cyberuni. The package has about 3,000 npm downloads a month, most
+    likely through cyberlegion and cyberfleet, which use the library only.
+  - **The escape hatch:** after a switch, `--format text` gives exactly today's output, byte for
+    byte. A script that adds it is fixed in one edit. No environment variable can set the default
+    today; clibuilder 12.2.0 has none.
+
+- **versioning** — the package is `0.12.0`. Under 0.x semver a breaking change ships as a minor;
+  #272's breaking output changes shipped as a minor changeset. "The next major" is therefore either
+  `0.13.0` or a deliberate `1.0.0`.
+
+- **options:**
+  - **O1 — keep `text`.** Record the default as a divergence from AXI rule 1, like `exists`'s exit
+    `1`. No caller breaks. Agents that run the bin bare keep paying for the human tables, and the
+    `/mux` skill keeps adding `--format agent` on their behalf.
+  - **O2 — switch in the next breaking release.** Set `format: 'toon'` in the next breaking
+    release, with a changeset that names `--format text` as the migration. In the same change, update
+    `cli/mode.md`, the herdr integration test and the AXI docs. The `/mux` skill's `--format agent`
+    becomes redundant but stays harmless.
+  - **O3 — switch after a deprecation window.** First ship a minor that keeps `text` and, when no
+    format flag was given, writes a one-line warning to stderr (allowed: stderr carries diagnostics,
+    per `36-axi-error-surface`). Switch one release later, as in O2. This gives unknown scripts one
+    release of notice. The cost: every bare call, including every agent call, gets a stderr line
+    during the window, and the work happens twice.
+  - **O4 — keep `text`, add an opt-in default.** Read a `CYBER_MUX_FORMAT` variable in the argv
+    normalizer that already rewrites `--json` and `--format agent`. An agent harness sets it once;
+    scripts are untouched. The cost: bare output then depends on the environment, so the same
+    command prints differently in two shells. That is the kind of hidden mode this CLI's contract
+    avoids elsewhere.
+
+- **recommendation: O2.** The evidence says the break is small and known: no sibling repo runs the
+  CLI, the main CLI consumer (the `/mux` skill) is already on TOON, and the in-repo readers are one
+  doc example, one integration test and the AXI docs, all fixed in the switching change. Bare
+  invocations come mostly from agents, the audience AXI's rule serves. O3's window would warn
+  scripts that this search did not find, and it would tax every agent call to do it. O1 leaves the
+  CLI diverging from its own contract with no caller to protect. O4 adds an environment-dependent
+  mode. Ship O2 as `0.13.0` unless the Council wants the switch to mark `1.0.0`. The changeset should
+  call out `read`, because a script that greps its output breaks silently instead of with an error.
