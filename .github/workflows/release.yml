@@ -3,11 +3,6 @@ on:
   push:
     branches: [main]
 
-permissions:
-  id-token: write
-  contents: write
-  pull-requests: write
-
 jobs:
   code:
     uses: repobuddy/.github/.github/workflows/pnpm-verify.yml@v2
@@ -16,8 +11,16 @@ jobs:
       skip-playwright: true
 
   release:
-    uses: repobuddy/.github/.github/workflows/pnpm-release-changeset.yml@v2
+    # The secretless variant: `secrets: inherit` does not pass org secrets to a
+    # reusable workflow in another org, so the CI_GITHUB_TOKEN variant got an empty token.
+    uses: repobuddy/.github/.github/workflows/pnpm-release-changeset-oidc.yml@v2
     needs: code
-    secrets: inherit
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      # Approves the Version Packages PR's parked pull_request runs, so its required
+      # checks report and the PR can merge.
+      actions: write
     with:
       skip-playwright: true
