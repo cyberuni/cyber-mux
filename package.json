@@ -6,6 +6,7 @@
 		"build": "turbo build",
 		"cm": "pnpm run --filter=cyber-mux",
 		"check": "biome check --write",
+		"check:bundle": "node scripts/check-cli-bundle.mjs",
 		"check:ci": "biome ci",
 		"check:features": "node scripts/check-features.mjs",
 		"check:plugin": "universal-plugin plugin build --check --root packages/cyber-mux",
