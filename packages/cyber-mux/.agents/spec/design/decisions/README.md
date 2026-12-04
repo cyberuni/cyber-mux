@@ -2525,8 +2525,11 @@ Decisions (`clibuilder-mux-plugin` — replace commander with clibuilder, and mo
 
 Decisions (`273-toon-default` — should the default format switch from `text` to `toon`, issue #273):
 
-- **status: PROPOSED.** Nothing below is decided. This entry lays out what a switch would break and the
-  options. It becomes a DECIDED entry when the Council picks one.
+- **the default becomes `toon` in `0.13.0` (O2)** — DECIDED by the Council from the options below.
+  The switch ships in `0.13.0` as a breaking change under 0.x semver, with a changeset that names
+  `--format text` as the migration and calls out `read`. The same change updates the website's
+  `cli/mode.md` example, `cli.herdr.integration.test.ts` and the AXI docs that state the default.
+  The rest of this entry is the evidence and the options the decision was made from.
 
 - **the question** — #272 moved the CLI to clibuilder's `output: 'axi'` and kept `format: 'text'`
   (`cli.ts`, `createCli`). AXI rule 1 says TOON by default. A bare invocation (no `--format`, no
@@ -2602,7 +2605,7 @@ Decisions (`273-toon-default` — should the default format switch from `text` t
     command prints differently in two shells. That is the kind of hidden mode this CLI's contract
     avoids elsewhere.
 
-- **recommendation: O2.** The evidence says the break is small and known: no sibling repo runs the
+- **recommendation (taken): O2.** The evidence says the break is small and known: no sibling repo runs the
   CLI, the main CLI consumer (the `/mux` skill) is already on TOON, and the in-repo readers are one
   doc example, one integration test and the AXI docs, all fixed in the switching change. Bare
   invocations come mostly from agents, the audience AXI's rule serves. O3's window would warn
