@@ -34,7 +34,7 @@
 		"typescript": "^6.0.0",
 		"universal-plugin": "^0.24.2"
 	},
-	"packageManager": "pnpm@12.26.0",
+	"packageManager": "pnpm@12.27.0",
 	"engines": {
 		"node": ">=22"
 	}
