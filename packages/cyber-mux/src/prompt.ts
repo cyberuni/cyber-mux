@@ -22,6 +22,11 @@ export interface Prompt {
 	 * is an edit rather than a retype. Best-effort: a stream that cannot pre-fill still asks.
 	 */
 	ask(question: string, initial?: string): Promise<string | undefined>
+	/**
+	 * After `ask` resolved `undefined`: true when the human pressed Ctrl-C rather than Ctrl-D / closed
+	 * the stream. Optional — a prompt that cannot tell the two apart reports neither as an interrupt.
+	 */
+	interrupted?(): boolean
 	/** Release the terminal. Safe to call twice; the caller does so in a `finally`. */
 	close(): void
 }
@@ -39,6 +44,13 @@ export const realPrompt: OpenPrompt = () => {
 	// Latched rather than checked per-question: once the stream is gone it stays gone, and a flag read
 	// before each `question` is what keeps a walk from issuing N doomed reads after the first EOF.
 	let closed = false
+	let interrupted = false
+	// Registering a SIGINT listener stops readline closing itself on Ctrl-C, so close explicitly — the
+	// pending `ask` settles `undefined` through `close`, and `interrupted()` tells it from Ctrl-D.
+	rl.on('SIGINT', () => {
+		interrupted = true
+		rl.close()
+	})
 	rl.on('close', () => {
 		closed = true
 	})
@@ -63,6 +75,7 @@ export const realPrompt: OpenPrompt = () => {
 				if (initial) rl.write(initial)
 			})
 		},
+		interrupted: () => interrupted,
 		close: () => rl.close(),
 	}
 }

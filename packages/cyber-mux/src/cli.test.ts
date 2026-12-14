@@ -1319,7 +1319,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 
 			describe('template edit', () => {
 				/** A scripted human: hands back `lines` in order, then EOF. Records what it was asked. */
-				function fakePrompt(lines: (string | undefined)[]) {
+				function fakePrompt(lines: (string | undefined)[], interrupt = false) {
 					const asked: { question: string; initial?: string | undefined }[] = []
 					// A plain mutable object, never getters on the function itself: `Object.assign` would copy a
 					// getter's VALUE at assign time and freeze both counters at zero.
@@ -1331,6 +1331,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 								asked.push({ question, initial })
 								return lines.shift()
 							},
+							interrupted: () => interrupt,
 							close() {
 								count.closed++
 							},
@@ -1768,28 +1769,95 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 						expect(stderr.join('') + logs.join('\n')).toContain('pass the template name')
 					})
 
-					it('on EOF, exits non-zero saying to pass a name, and opens nothing', async () => {
+					it('on Ctrl-D, prints Cancelled. on a fresh line, opens nothing, exits 0', async () => {
 						withTty()
-						catchExit()
-						const stderr = captureStderr()
 						const calls: string[][] = []
 						const prompt = fakePrompt([undefined])
 						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
-						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:1')
+						await run(program, ['template', 'open'])
 						expect(opened(calls)).toBe(false)
 						expect(prompt.count).toEqual({ opened: 1, closed: 1 })
-						expect(stderr.join('') + logs.join('\n')).toContain('pass the template name')
+						expect(logs.join('\n')).toMatch(/^\nCancelled\.$/)
+						expect(logs.join('\n')).not.toContain('error')
 					})
 
-					it('with no templates, fails rather than asking', async () => {
+					it('on Ctrl-C, prints Cancelled., opens nothing, exits 130', async () => {
 						withTty()
-						catchExit()
-						const stderr = captureStderr()
+						const calls: string[][] = []
+						const prompt = fakePrompt([undefined], true)
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:130')
+						expect(opened(calls)).toBe(false)
+						expect(logs.join('\n')).toContain('Cancelled.')
+						expect(logs.join('\n')).not.toContain('error')
+					})
+
+					it('with no templates, says how to save one, opens nothing, exits 0', async () => {
+						withTty()
 						const prompt = fakePrompt([])
-						const program = buildProgram({ env: TMUX, exec: repoExec([]), store: fakeStore({}), prompt })
-						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:1')
+						const calls: string[][] = []
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore({}), prompt })
+						await run(program, ['template', 'open'])
 						expect(prompt.count.opened).toBe(0)
-						expect(stderr.join('') + logs.join('\n')).toContain('no-templates')
+						expect(opened(calls)).toBe(false)
+						expect(logs.join('\n')).toContain(
+							'No templates yet. Save the layout around this pane with: cyber-mux template save <name>',
+						)
+					})
+
+					describe('with a shadowed user template', () => {
+						const SHADOW = {
+							[repo('alpha')]: { ...POOL_4, name: 'alpha' },
+							[user('alpha')]: { ...POOL_4, name: 'alpha' },
+							[repo('beta')]: { ...POOL_4, name: 'beta' },
+						}
+						it('lists every entry with number, name, source and path, marking the shadowed one', async () => {
+							withTty()
+							const prompt = fakePrompt([undefined])
+							const program = buildProgram({
+								env: TMUX,
+								exec: repoExec([]),
+								store: fakeStore(SHADOW),
+								prompt,
+							})
+							await run(program, ['template', 'open'])
+							const q = prompt.asked[0]?.question ?? ''
+							expect(q).toContain(`1) alpha  repo  ${repo('alpha')}`)
+							expect(q).toContain(`2) beta  repo  ${repo('beta')}`)
+							expect(q).toMatch(/3\) alpha {2}user \(shadowed\) {2}.*alpha\.json/)
+							expect(q).toContain('Open which (number, name, or path)?')
+						})
+
+						it('a number opens that entry by file, even a shadowed one', async () => {
+							withTty()
+							const store = fakeStore(SHADOW)
+							const calls: string[][] = []
+							const program = buildProgram({ env: TMUX, exec: repoExec(calls), store, prompt: fakePrompt(['3']) })
+							await run(program, ['template', 'open'])
+							expect(opened(calls)).toBe(true)
+							expect(store.reads.at(-1)).toBe(user('alpha'))
+						})
+
+						it('an exact path opens that file', async () => {
+							withTty()
+							const store = fakeStore(SHADOW)
+							const program = buildProgram({
+								env: TMUX,
+								exec: repoExec([]),
+								store,
+								prompt: fakePrompt([user('alpha')]),
+							})
+							await run(program, ['template', 'open'])
+							expect(store.reads.at(-1)).toBe(user('alpha'))
+						})
+
+						it('a name opens the FIRST listed entry of that name (repo before user)', async () => {
+							withTty()
+							const store = fakeStore(SHADOW)
+							const program = buildProgram({ env: TMUX, exec: repoExec([]), store, prompt: fakePrompt(['alpha']) })
+							await run(program, ['template', 'open'])
+							expect(store.reads.at(-1)).toBe(repo('alpha'))
+						})
 					})
 				})
 			})

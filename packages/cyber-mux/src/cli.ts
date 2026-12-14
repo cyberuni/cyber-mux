@@ -1091,10 +1091,10 @@ function describeSlot(slot: EditSlot, field: EditField): string {
  */
 function openNamedTemplate(
 	deps: Deps,
-	name: string,
+	target: { name?: string; file?: string },
 	opts: { cwd: string; at: MuxPlacement | undefined; label: string | undefined },
 ): Answer {
-	const { template } = resolveTemplate(deps, { name })
+	const { template } = resolveTemplate(deps, target)
 	const a = adapter(deps)
 	try {
 		return manifestAnswer(
@@ -1113,7 +1113,7 @@ function openNamedTemplate(
 	}
 }
 
-/** The picker needs a human: no terminal, or the human left (EOF). Both say to pass a name. */
+/** The picker needs a human: no terminal. A scripted caller is told to pass a name. */
 function pickerNeedsName(message: string, exitCode: number): CliError {
 	return new CliError({
 		code: 'not-interactive',
@@ -1123,39 +1123,56 @@ function pickerNeedsName(message: string, exitCode: number): CliError {
 	})
 }
 
+/** What the picker ended with: a file to open, or a plain-text ending that opens nothing. */
+type Picked = { file: string } | { ended: true }
+
+/** A friendly ending: one plain line on stdout in every format (like the edit walk, a human is reading),
+ * nothing opened, exit 0 unless the caller sets another. */
+function endedWith(text: string, exitCode?: number): Picked {
+	process.stdout.write(`${text}\n`)
+	if (exitCode !== undefined) process.exitCode = exitCode
+	return { ended: true }
+}
+
 /**
- * Ask which template to open. Lists the templates a name resolves to (a user template shadowed by a
- * repo one of the same name is not offered — the name would open the repo's), and takes a number or
- * a name. A wrong answer asks again; EOF throws, since continuing would spin against a dead stream.
+ * Ask which template to open. Lists EVERY listed template, shadowed user ones included, each with its
+ * number, name, source and path, and takes a number, an exact path, or a name (the first listed entry
+ * of that name, repo before user — normal name resolution). The pick is returned as a FILE path so a
+ * shadowed template picked by number or path opens that file, not the repo one with the same name.
+ *
+ * A wrong answer asks again. Ctrl-D and Ctrl-C end it with a plain `Cancelled.` on a fresh line
+ * (exit 0, and 130 for Ctrl-C when the prompt can tell them apart); no templates ends it with a
+ * friendly pointer to `template save`, exit 0.
  */
-async function pickTemplate(deps: Deps, format: cli.Format): Promise<string> {
+async function pickTemplate(deps: Deps, format: cli.Format): Promise<Picked> {
 	// Same refusals as `template edit --interactive`: a prompt against a pipe blocks forever with
 	// nothing on screen, and `--format json` says the caller is not a human.
 	if (!process.stdin.isTTY || format === 'json') {
 		throw pickerNeedsName('template open without a name asks which one and needs a terminal', exitCodes.usage)
 	}
-	const names = listTemplates(deps.store, templateDirs(deps.exec, deps.env))
-		.filter((t) => !t.shadowed)
-		.map((t) => t.name)
-	if (names.length === 0) {
-		throw new CliError({
-			code: 'no-templates',
-			message: 'no templates resolvable from here',
-			help: 'save one with: cyber-mux template save <name>',
-			exitCode: exitCodes.error,
-		})
+	const entries = listTemplates(deps.store, templateDirs(deps.exec, deps.env))
+	if (entries.length === 0) {
+		return endedWith('No templates yet. Save the layout around this pane with: cyber-mux template save <name>')
 	}
-	const menu = names.map((n, i) => `  ${i + 1}) ${n}`).join('\n')
+	const menu = entries
+		.map((t, i) => `  ${i + 1}) ${t.name}  ${t.source}${t.shadowed ? ' (shadowed)' : ''}  ${tildify(t.path)}`)
+		.join('\n')
 	const prompt = deps.prompt()
 	try {
-		let question = `Templates:\n${menu}\nOpen which (number or name)? `
+		let question = `Templates:\n${menu}\nOpen which (number, name, or path)? `
 		for (;;) {
 			const line = (await prompt.ask(question))?.trim()
-			if (line === undefined) throw pickerNeedsName('no template chosen — the prompt closed', exitCodes.error)
-			const byNumber = /^\d+$/.test(line) ? names[Number(line) - 1] : undefined
-			const choice = byNumber ?? names.find((n) => n === line)
-			if (choice) return choice
-			question = `"${line}" is not one of the templates. Open which (number or name)? `
+			if (line === undefined) {
+				const interrupted = prompt.interrupted?.() === true
+				return endedWith('\nCancelled.', interrupted ? 130 : undefined)
+			}
+			const byNumber = /^\d+$/.test(line) ? entries[Number(line) - 1] : undefined
+			const choice =
+				byNumber ??
+				entries.find((e) => e.path === line || tildify(e.path) === line) ??
+				entries.find((e) => e.name === line)
+			if (choice) return { file: choice.path }
+			question = `"${line}" is not one of the templates. Open which (number, name, or path)? `
 		}
 	} finally {
 		prompt.close()
@@ -1177,8 +1194,10 @@ function templateOpenCommand(deps: Deps): MuxCommand {
 			label: LABEL_OPTION,
 		},
 		async run({ name, cwd = process.cwd(), at, label }) {
-			const chosen = name ?? (await pickTemplate(deps, this.format))
-			return openNamedTemplate(deps, chosen, { cwd, at: at as MuxPlacement | undefined, label })
+			const opts = { cwd, at: at as MuxPlacement | undefined, label }
+			if (name !== undefined) return openNamedTemplate(deps, { name }, opts)
+			const picked = await pickTemplate(deps, this.format)
+			return 'ended' in picked ? undefined : openNamedTemplate(deps, { file: picked.file }, opts)
 		},
 	})
 }
@@ -1291,7 +1310,7 @@ function openCommand(deps: Deps): MuxCommand {
 				if (!canFloatPanes(backend)) throw floatingUnsupported(new FloatingPanesUnsupportedError(backend.name))
 			}
 			if (opts.template) {
-				return openNamedTemplate(deps, opts.template, { cwd: opts.cwd, at: opts.at, label: opts.label })
+				return openNamedTemplate(deps, { name: opts.template }, { cwd: opts.cwd, at: opts.at, label: opts.label })
 			}
 			const a = adapter(deps)
 			const t = a.open(deps.exec, {
