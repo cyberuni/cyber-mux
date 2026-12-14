@@ -1841,6 +1841,86 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 						)
 					})
 
+					describe('default suggestion', () => {
+						const NAMES = {
+							[repo('pool-4')]: { ...POOL_4, name: 'pool-4' },
+							[repo('docs')]: { ...POOL_4, name: 'docs' },
+						}
+						/** tmux + git on one fake: the calling pane's title and the branch are scripted. */
+						function suggestExec(calls: string[][], opts: { label?: string; branch?: string; gitFails?: boolean }) {
+							const base = repoExec(calls)
+							const exec: Exec = (cmd, args) => {
+								if (cmd === 'git' && args[0] === 'symbolic-ref') {
+									if (opts.gitFails) throw new Error('not a git repo')
+									return opts.branch ?? ''
+								}
+								if (cmd === 'tmux' && args.includes('list-panes') && opts.label !== undefined) {
+									return `%1\tzsh\t/w\t${opts.label}\thost\t0`
+								}
+								return base(cmd, args)
+							}
+							return exec
+						}
+						const ENV = { ...TMUX, CYBER_MUX_PANE: '%1' }
+						async function pick(
+							answers: (string | undefined)[],
+							opts: Parameters<typeof suggestExec>[1],
+							env: NodeJS.ProcessEnv = ENV,
+						) {
+							withTty()
+							const calls: string[][] = []
+							const store = fakeStore(NAMES)
+							const prompt = fakePrompt(answers)
+							const program = buildProgram({ env, exec: suggestExec(calls, opts), store, prompt })
+							await run(program, ['template', 'open'])
+							return { prompt, store, calls }
+						}
+						const q = (p: { prompt: { asked: { question: string }[] } }) => p.prompt.asked[0]?.question ?? ''
+
+						it('the pane label wins over the branch; Enter takes it', async () => {
+							const r = await pick([''], { label: 'docs', branch: 'pool-4' })
+							expect(q(r)).toContain('[docs]? ')
+							expect(q(r)).toMatch(/docs {2}repo.*\(default\)/)
+							expect(r.store.reads.at(-1)).toBe(repo('docs'))
+						})
+
+						it('the full branch name matches', async () => {
+							const r = await pick([''], { branch: 'docs' })
+							expect(q(r)).toContain('[docs]? ')
+							expect(r.store.reads.at(-1)).toBe(repo('docs'))
+						})
+
+						it('the last segment of the branch matches', async () => {
+							const r = await pick([''], { branch: 'feat/pool-4' })
+							expect(q(r)).toContain('[pool-4]? ')
+							expect(r.store.reads.at(-1)).toBe(repo('pool-4'))
+						})
+
+						it('no match: no default, and Enter asks again', async () => {
+							const r = await pick(['', 'docs'], { label: 'zzz', branch: 'other' })
+							expect(q(r)).not.toContain('(default)')
+							expect(q(r)).not.toContain('[')
+							expect(r.prompt.asked).toHaveLength(2)
+							expect(r.store.reads.at(-1)).toBe(repo('docs'))
+						})
+
+						it('matching is case-sensitive', async () => {
+							const r = await pick([undefined], { branch: 'Pool-4' })
+							expect(q(r)).not.toContain('(default)')
+						})
+
+						it('detached HEAD, no pane, and a failing git are no default, not an error', async () => {
+							for (const [env, opts] of [
+								[ENV, { branch: '' }],
+								[TMUX, { label: 'docs' }],
+								[ENV, { gitFails: true }],
+							] as const) {
+								const r = await pick([undefined], opts, env)
+								expect(q(r)).not.toContain('(default)')
+							}
+						})
+					})
+
 					describe('with a shadowed user template', () => {
 						const SHADOW = {
 							[repo('alpha')]: { ...POOL_4, name: 'alpha' },

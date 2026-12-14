@@ -14292,6 +14292,34 @@ function endedWith(text, exitCode) {
 	return { ended: true };
 }
 /**
+* The template the picker suggests: the first listed name equal (case-sensitively) to, in order, the
+* calling pane's label, the git branch, the branch's last `/` segment. Every read is best-effort — a
+* detached HEAD, no repo, no pane, no backend or an adapter error is just no candidate from that source.
+*/
+function defaultTemplateName(deps, names) {
+	const candidates = [];
+	candidates.push(attempt(() => {
+		const a = adapter(deps);
+		const self = callerPane(a, deps.env);
+		return self ? a.listPanes(deps.exec).find((p) => p.id === self.id)?.label : void 0;
+	}));
+	const branch = attempt(() => deps.exec("git", [
+		"symbolic-ref",
+		"--short",
+		"-q",
+		"HEAD"
+	])?.trim() || void 0);
+	candidates.push(branch, branch?.split("/").pop());
+	return candidates.find((c) => c && names.includes(c));
+}
+function attempt(read) {
+	try {
+		return read();
+	} catch {
+		return;
+	}
+}
+/**
 * Ask which template to open. Lists EVERY listed template, shadowed user ones included, each with its
 * number, name, source and path, and takes a number, an exact path, or a name (the first listed entry
 * of that name, repo before user — normal name resolution). The pick is returned as a FILE path so a
@@ -14305,16 +14333,20 @@ async function pickTemplate(deps) {
 	if (!process.stdin.isTTY) throw pickerNeedsName("template open without a name asks which one and needs a terminal", exitCodes.usage);
 	const entries = listTemplates(deps.store, templateDirs(deps.exec, deps.env));
 	if (entries.length === 0) return endedWith("No templates yet. Save the layout around this pane with: cyber-mux template save <name>");
-	const menu = entries.map((t, i) => `  ${i + 1}) ${t.name}  ${t.source}${t.shadowed ? " (shadowed)" : ""}  ${tildify(t.path)}`).join("\n");
+	const fallback = defaultTemplateName(deps, entries.map((e) => e.name));
+	const def = fallback === void 0 ? void 0 : entries.findIndex((e) => e.name === fallback);
+	const menu = entries.map((t, i) => `  ${i + 1}) ${t.name}  ${t.source}${t.shadowed ? " (shadowed)" : ""}  ${tildify(t.path)}${i === def ? "  (default)" : ""}`).join("\n");
+	const hint = fallback === void 0 ? "" : ` [${fallback}]`;
 	const prompt = deps.prompt();
 	try {
-		let question = `Templates:\n${menu}\nOpen which (number, name, or path)? `;
+		let question = `Templates:\n${menu}\nOpen which (number, name, or path)${hint}? `;
 		for (;;) {
 			const line = (await prompt.ask(question))?.trim();
 			if (line === void 0) return endedWith("\nCancelled.", prompt.interrupted?.() === true ? 130 : void 0);
+			if (line === "" && def !== void 0) return { file: entries[def].path };
 			const choice = (/^\d+$/.test(line) ? entries[Number(line) - 1] : void 0) ?? entries.find((e) => e.path === line || tildify(e.path) === line) ?? entries.find((e) => e.name === line);
 			if (choice) return { file: choice.path };
-			question = `"${line}" is not one of the templates. Open which (number, name, or path)? `;
+			question = `"${line}" is not one of the templates. Open which (number, name, or path)${hint}? `;
 		}
 	} finally {
 		prompt.close();
