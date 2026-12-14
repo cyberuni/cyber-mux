@@ -3373,7 +3373,7 @@ function homeHeader(options) {
 	};
 }
 // package.json
-var version = "0.13.1";
+var version = "0.14.0";
 // src/exec.ts
 const nodeExec$1 = (cmd, args) => {
 	try {

@@ -1,5 +1,16 @@
 # cyber-mux
 
+## 0.14.0
+
+### Minor Changes
+
+- 6cf2103: Add `cyber-mux focus <pane> --record-only [--from <pane>]`, which records a jump into the jump history without moving focus, for a hook that sees focus change. Every move cyber-mux makes (`focus` and `focus --back`) leaves a one-shot marker, written before the move, so the hook's recorded echo of that move is swallowed: a focus is recorded once and back records nothing, in either order.
+- 37534fe: Add `cyber-mux template open`: with no name it lists every template (shadowed ones included, with source and path) and asks which to open by number, name, or path, then opens it as `open --template` does; with a name it opens that template without asking. It suggests a default (marked in the list; Enter takes it) from the pane label, the git branch, or the branch's last `/` segment when a template has that name. Ctrl-D or Ctrl-C prints `Cancelled.` and opens nothing (exit 0, and 130 for Ctrl-C); with no templates it says how to save one (exit 0). The conversation is on stderr, so `--format json` keeps stdout to one result document. Without a terminal it exits 2 and says to pass a name.
+
+### Patch Changes
+
+- ea7139b: Fix `focus` on herdr landing on a tab's active pane instead of the target when the pane shares a tab with split siblings (or is in the current tab). It now focuses the exact pane by id through herdr's socket `pane.focus`, in one request, and falls back to the workspace/tab beam if the socket is unreachable.
+
 ## 0.13.1
 
 ### Patch Changes
