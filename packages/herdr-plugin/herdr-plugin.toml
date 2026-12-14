@@ -31,3 +31,17 @@ placement = "popup"
 width = "60%"
 height = 12
 command = ["node", "launcher/template-save-popup.mjs"]
+
+[[actions]]
+id = "template-open"
+title = "Open a saved template beside the focused pane"
+contexts = ["workspace"]
+command = ["node", "launcher/open-popup.mjs", "template-open"]
+
+[[panes]]
+id = "template-open"
+title = "Open template"
+placement = "popup"
+width = "60%"
+height = 16
+command = ["node", "launcher/template-open-popup.mjs"]
