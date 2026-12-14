@@ -3646,14 +3646,73 @@ describe('spec:cyber-mux/cli/lookup', () => {
 		it('focus records the jump and --back, run in the target, returns along it without recording', async () => {
 			const jumps = jumpStore()
 			await run(buildProgram({ env: inPane('%1'), exec: paneServer([], PANES), jumps }), ['focus', '%2'])
-			const recorded = jumps.contents
-			expect(JSON.parse(recorded!).servers[0].links['%2'].from).toBe('%1')
+			const links = () => JSON.parse(jumps.contents!).servers[0].links
+			const recorded = links()
+			expect(recorded['%2'].from).toBe('%1')
 
 			const calls: string[][] = []
 			await run(buildProgram({ env: inPane('%2'), exec: paneServer(calls, PANES), jumps }), ['focus', '--back'])
 			expect(calls).toContainEqual(['select-pane', '-t', '%1'])
-			expect(jumps.contents).toBe(recorded)
+			expect(links()).toEqual(recorded)
 			expect(logs.join('\n')).toBe('')
+		})
+
+		it('--record-only --from records the link, moves nothing, and --back from the target returns to the source', async () => {
+			const jumps = jumpStore()
+			const calls: string[][] = []
+			await run(buildProgram({ env: inPane('%3'), exec: paneServer(calls, PANES), jumps }), [
+				'focus',
+				'%2',
+				'--record-only',
+				'--from',
+				'%1',
+			])
+			expect(calls.some((c) => c[0] === 'select-pane')).toBe(false)
+			expect(JSON.parse(jumps.contents!).servers[0].links['%2'].from).toBe('%1')
+
+			const back: string[][] = []
+			await run(buildProgram({ env: inPane('%2'), exec: paneServer(back, PANES), jumps }), ['focus', '--back'])
+			expect(back).toContainEqual(['select-pane', '-t', '%1'])
+		})
+
+		it('a record-only echo of the move back made records nothing, so a second back does not toggle', async () => {
+			const jumps = jumpStore()
+			const record = (from: string, to: string) =>
+				run(buildProgram({ env: inPane('%3'), exec: paneServer([], PANES), jumps }), [
+					'focus',
+					to,
+					'--record-only',
+					'--from',
+					from,
+				])
+			await record('%3', '%1') // %1 was entered from %3
+			await record('%1', '%2') // %2 was entered from %1
+			await run(buildProgram({ env: inPane('%2'), exec: paneServer([], PANES), jumps }), ['focus', '--back'])
+			await record('%2', '%1') // the recorder's echo of back's move: swallowed
+			expect(JSON.parse(jumps.contents!).servers[0].links['%1'].from).toBe('%3')
+
+			const calls: string[][] = []
+			await run(buildProgram({ env: inPane('%1'), exec: paneServer(calls, PANES), jumps }), ['focus', '--back'])
+			expect(calls).toContainEqual(['select-pane', '-t', '%3'])
+		})
+
+		it('--from without --record-only, and --record-only with --back, are usage errors', async () => {
+			catchExit()
+			await expect(
+				run(buildProgram({ env: inPane('%1'), exec: paneServer([], PANES), jumps: jumpStore() }), [
+					'focus',
+					'%2',
+					'--from',
+					'%1',
+				]),
+			).rejects.toThrow('exit:2')
+			await expect(
+				run(buildProgram({ env: inPane('%1'), exec: paneServer([], PANES), jumps: jumpStore() }), [
+					'focus',
+					'--back',
+					'--record-only',
+				]),
+			).rejects.toThrow('exit:2')
 		})
 
 		it('--back with no jump into the pane fails, naming the last jump origin as the next step', async () => {

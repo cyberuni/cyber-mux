@@ -20,6 +20,11 @@ import { currentPane } from './mux-probe.ts'
  * is when a person types `/jump` or presses a key bound to `focus --back`. A focus called from no pane
  * of the same multiplexer records nothing: there is no source to return to.
  *
+ * A recorder outside the pane (a herdr hook seeing focus change) records with `recordOnly`, which
+ * writes target ← `from` and moves nothing. Back moves focus, and that move is seen by the same
+ * recorder, so back leaves a one-shot marker naming its move: the recorded echo of exactly that move
+ * consumes the marker and records nothing, so back records nothing on every backend (cyber-mux#334).
+ *
  * Links are keyed by backend, server instance, and pane id. The server instance comes from the env
  * the backend sets in every pane (`jumpServer`), so recording costs no extra multiplexer call.
  */
@@ -107,8 +112,15 @@ interface JumpLink {
 	at: number
 }
 
+/** The move a back made, waiting for its recorded echo to be swallowed (one-shot). */
+interface BackMarker {
+	from: string
+	to: string
+}
+
 interface ServerHistory extends JumpServer {
 	links: Record<string, JumpLink>
+	back?: BackMarker | undefined
 }
 
 interface JumpFile {
@@ -166,6 +178,33 @@ export function recordJump(muxName: string, target: MuxTarget, ctx: JumpContext)
 		from: self.pane,
 		at: (ctx.now ?? Date.now)(),
 	}
+	save(ctx.store, file)
+}
+
+/**
+ * Record target ← `from` without moving focus, for a recorder that sees a move it did not make.
+ * `from` defaults to the caller's pane; nothing is recorded when there is none, or it is the target.
+ * A call for the move a back just made consumes the back's marker and records nothing, so back keeps
+ * its meaning; any other call drops the marker, because that move was not the one back made.
+ */
+export function recordOnly(muxName: string, target: MuxTarget, from: string | undefined, ctx: JumpContext): void {
+	let source = from
+	if (source == null) {
+		const self = currentPane(ctx.env)
+		if (!self || self.mux !== muxName) return
+		source = self.pane
+	}
+	const file = load(ctx.store)
+	const history = historyOf(file, jumpServer(muxName, ctx.env))
+	const marker = history.back
+	if (marker != null) {
+		history.back = undefined
+		if (marker.from === source && marker.to === target.id) {
+			save(ctx.store, file)
+			return
+		}
+	}
+	if (source !== target.id) history.links[target.id] = { from: source, at: (ctx.now ?? Date.now)() }
 	save(ctx.store, file)
 }
 
@@ -292,7 +331,8 @@ export function focusBack(adapter: MuxAdapter, exec: Exec, ctx: JumpContext): Fo
 		}
 		history.links = pruned
 	}
-	if (Object.keys(history.links).length === 0) file.servers = file.servers.filter((s) => s !== history)
+	if (Object.keys(history.links).length === 0 && history.back == null)
+		file.servers = file.servers.filter((s) => s !== history)
 	if (JSON.stringify(file) !== before) save(ctx.store, file)
 
 	if (!hasLink) {
@@ -305,5 +345,12 @@ export function focusBack(adapter: MuxAdapter, exec: Exec, ctx: JumpContext): Fo
 		throw new JumpBackError('chain-gone', `every pane back from ${from} is gone`, from)
 	}
 	rawFocus(adapter)(exec, { id: found.to })
+	// Leave the one-shot marker for the recorded echo of this move (see `recordOnly`). Best-effort.
+	try {
+		history.back = { from, to: found.to }
+		save(ctx.store, file)
+	} catch {
+		// The view already moved; a missing marker costs a recorded echo, not the back.
+	}
 	return { from, to: found.to, skipped: found.skipped }
 }

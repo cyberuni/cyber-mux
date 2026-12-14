@@ -113,6 +113,7 @@ describe('spec:cyber-mux/library — published surface', () => {
 				'pollForOutput',
 				'probeMultiplexer',
 				'recordJump',
+				'recordOnly',
 				// The refusal helper rides out beside the error for the reason `pollForOutput` and `withReason`
 				// do: an out-of-tree adapter implementing `MuxAdapter` needs the one spelling of the refusal,
 				// not a second message of its own that could drift from this one.

@@ -18,6 +18,7 @@ import {
 	type JumpStore,
 	jumpStatePath,
 	nodeJumpStore,
+	recordOnly,
 } from './jump-history.ts'
 import type { AgentStatus, LivePane, MuxAdapter, MuxPlacement, MuxTarget } from './mux.ts'
 import { currentPane, probeMultiplexer } from './mux-probe.ts'
@@ -1545,14 +1546,48 @@ function focusCommand(deps: Deps): MuxCommand {
 		examples: [
 			{ command: 'cyber-mux focus %3', description: 'Beam the attached client to pane %3' },
 			{ command: 'cyber-mux focus --back', description: 'Return to the pane this one was jumped into from' },
+			{
+				command: 'cyber-mux focus %3 --record-only --from %1',
+				description: 'Record that %3 was entered from %1 without moving focus',
+			},
 		],
 		description: 'Beam the attached client to a pane, or back to where it came from',
 		arguments: [{ name: 'pane', description: 'Target pane id', type: ct.string().optional() }],
 		options: {
 			back: { description: 'Return to the pane the pane this runs in was jumped into from' },
+			'record-only': {
+				description: 'Record the jump into the pane in the jump history and move nothing (for a focus-change hook)',
+			},
+			from: {
+				description: 'With --record-only: the pane the jump came from (default: the pane this runs in)',
+				type: ct.string().optional(),
+			},
 		},
-		run({ pane, back }) {
+		run({ pane, back, 'record-only': recordOnlyFlag, from }) {
 			const jumps = { env: deps.env, store: deps.jumps }
+			if (from != null && !recordOnlyFlag) {
+				throw new CliError({
+					code: 'conflicting-options',
+					message: '--from needs --record-only',
+					help: 'record a jump without moving: cyber-mux focus <pane> --record-only --from <pane>',
+					exitCode: exitCodes.usage,
+				})
+			}
+			if (recordOnlyFlag && back) {
+				throw new CliError({
+					code: 'conflicting-options',
+					message: 'focus --record-only cannot be combined with --back: back moves focus',
+					help: 'record a jump without moving: cyber-mux focus <pane> --record-only --from <pane>',
+					exitCode: exitCodes.usage,
+				})
+			}
+			if (recordOnlyFlag) {
+				paneVerb(pane, () => {
+					const a = adapter(deps)
+					recordOnly(a.name, resolveTarget(deps, a, pane), from, jumps)
+				})
+				return
+			}
 			if (back) {
 				if (pane != null) {
 					throw new CliError({
