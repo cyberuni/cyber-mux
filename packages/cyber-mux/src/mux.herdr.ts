@@ -1,4 +1,5 @@
 import { resolve } from 'node:path'
+import { installedHarnesses } from 'cyber-agentkit'
 import { envFallback } from './env-fallback.ts'
 import { type Exec, withReason } from './exec.ts'
 import { refuseFloatingPane } from './floating.ts'
@@ -495,67 +496,7 @@ export const herdrMuxAdapter: MuxAdapter = withJumpHistory({
 	},
 
 	listPanes(exec): LivePane[] {
-		const out = exec('herdr', ['pane', 'list'])
-		if (!out) return []
-		let panes: unknown
-		try {
-			panes = JSON.parse(out)?.result?.panes
-		} catch {
-			return []
-		}
-		if (!Array.isArray(panes)) return []
-		// Probed at most once per listing, and only when a pane needs it: see `currentHarness`.
-		let grokInstalled: boolean | undefined
-		const hasGrok = () => (grokInstalled ??= exec('grok', ['--version']) !== null)
-		return panes
-			.filter(
-				(
-					p,
-				): p is {
-					pane_id: string
-					agent?: string | undefined
-					agent_status?: unknown | undefined
-					cwd?: string | undefined
-					label?: string | undefined
-				} => typeof p?.pane_id === 'string',
-			)
-			.map((p): LivePane => {
-				// Cursor CLI became Grok Build, and herdr 0.9.5 still names an `agent`/`cursor-agent` pane
-				// `cursor` (a `grok` pane it already names `grok`). Once the `grok` CLI is installed, that
-				// binary IS Grok Build, so the pane reports `grok`, and `harnessAlias` keeps the deprecated
-				// name herdr detected. Without the `grok` CLI the pane is still Cursor CLI and stays `cursor`.
-				const detected = p.agent || undefined
-				const harness = detected === 'cursor' && hasGrok() ? 'grok' : detected
-				const harnessAlias = harness !== detected ? detected : undefined
-				// Verbatim, and no comparison rule to tell an unnamed pane apart: herdr has no default
-				// label — the key is absent from `pane list` until `pane rename` — so an omitted key IS
-				// "nobody named it". `|| undefined` only collapses an empty-string label to absent, the
-				// same normalization `harness` takes. tmux needs a title-vs-host heuristic here precisely
-				// because it lacks this primitive. Each key is OMITTED when absent (conditional spread)
-				// rather than carried as an explicit `undefined`, so these stay absent-or-present fields.
-				const label = p.label || undefined
-				// herdr 0.7.5's per-pane agent-state feed (`agent_status`). Absent/empty/unrecognized folds
-				// to OMITTED — never a false `'unknown'` — the same absent-not-false rule `harness`/`label`
-				// follow: a missing feed is the field simply not being there. (`'unknown'` IS a valid value,
-				// herdr's own for a pane it cannot classify, and passes through when present.)
-				const agentStatus = toAgentStatus(p.agent_status)
-				return {
-					id: p.pane_id,
-					mux: 'herdr' as const,
-					// `false` BY CONSTRUCTION, not a stub and not a refusal: herdr has no floating-pane
-					// concept at all, so every pane it can report really is tiled. The create side refuses a
-					// `'pane:float'` open here by NAME because there is no truthful pane to hand back; the
-					// read side has a truthful answer, and this is it. Unconditional rather than
-					// conditionally-spread like the four fields below it, because `LivePane.floating` is
-					// required: absence is not one of its states.
-					floating: false,
-					...(harness !== undefined ? { harness } : {}),
-					...(harnessAlias !== undefined ? { harnessAlias } : {}),
-					...(agentStatus !== undefined ? { agentStatus } : {}),
-					...(p.cwd !== undefined ? { cwd: p.cwd } : {}),
-					...(label !== undefined ? { label } : {}),
-				}
-			})
+		return listHerdrPanes(exec)
 	},
 
 	regions: {
@@ -1261,4 +1202,86 @@ function paneRead(exec: Exec, target: MuxTarget, source: 'visible' | 'recent', l
 	const args = ['pane', 'read', target.id, '--source', source]
 	if (lines != null) args.push('--lines', String(lines))
 	return exec('herdr', args) ?? ''
+}
+
+/** What `listHerdrPanes` reads to tell Grok Build from Cursor CLI: cyber-agentkit's PATH scan. */
+export type InstalledHarnessesProbe = () => ReadonlyArray<{ readonly harness: string }>
+
+/**
+ * Whether a pane herdr names `cursor` runs Grok Build, decided by cyber-agentkit, which owns harness
+ * detection. `installedHarnesses()` reports `grok` when the `grok` CLI is on `PATH`, and reports a
+ * `cursor-agent` only when it is a separate Cursor install: a `cursor-agent` that is the same file as
+ * `grok` is Grok's installer alias (E-GROK-N1), and `agent` on `PATH` is never accepted (E-GROK-N3).
+ * So `grok` present and no `cursor` entry is Grok Build; a separate `cursor-agent` keeps the pane
+ * `cursor`, and so does a machine without the `grok` CLI.
+ */
+function cursorPaneIsGrok(installed: ReadonlyArray<{ readonly harness: string }>): boolean {
+	return installed.some((h) => h.harness === 'grok') && !installed.some((h) => h.harness === 'cursor')
+}
+
+/**
+ * `herdrMuxAdapter.listPanes`, with the installed-harness probe injectable so a test never scans the
+ * real `PATH`. The probe runs at most once per listing, and only when a pane reports `cursor`.
+ */
+export function listHerdrPanes(exec: Exec, probe: InstalledHarnessesProbe = installedHarnesses): LivePane[] {
+	const out = exec('herdr', ['pane', 'list'])
+	if (!out) return []
+	let panes: unknown
+	try {
+		panes = JSON.parse(out)?.result?.panes
+	} catch {
+		return []
+	}
+	if (!Array.isArray(panes)) return []
+	// Probed at most once per listing, and only when a pane needs it.
+	let grok: boolean | undefined
+	const isGrok = () => (grok ??= cursorPaneIsGrok(probe()))
+	return panes
+		.filter(
+			(
+				p,
+			): p is {
+				pane_id: string
+				agent?: string | undefined
+				agent_status?: unknown | undefined
+				cwd?: string | undefined
+				label?: string | undefined
+			} => typeof p?.pane_id === 'string',
+		)
+		.map((p): LivePane => {
+			// Cursor CLI became Grok Build, and herdr 0.9.5 still names an `agent`/`cursor-agent` pane
+			// `cursor` (a `grok` pane it already names `grok`). Which one it is, cyber-agentkit decides:
+			// see `cursorPaneIsGrok`. `harnessAlias` keeps the deprecated name herdr detected.
+			const detected = p.agent || undefined
+			const harness = detected === 'cursor' && isGrok() ? 'grok' : detected
+			const harnessAlias = harness !== detected ? detected : undefined
+			// Verbatim, and no comparison rule to tell an unnamed pane apart: herdr has no default
+			// label — the key is absent from `pane list` until `pane rename` — so an omitted key IS
+			// "nobody named it". `|| undefined` only collapses an empty-string label to absent, the
+			// same normalization `harness` takes. tmux needs a title-vs-host heuristic here precisely
+			// because it lacks this primitive. Each key is OMITTED when absent (conditional spread)
+			// rather than carried as an explicit `undefined`, so these stay absent-or-present fields.
+			const label = p.label || undefined
+			// herdr 0.7.5's per-pane agent-state feed (`agent_status`). Absent/empty/unrecognized folds
+			// to OMITTED — never a false `'unknown'` — the same absent-not-false rule `harness`/`label`
+			// follow: a missing feed is the field simply not being there. (`'unknown'` IS a valid value,
+			// herdr's own for a pane it cannot classify, and passes through when present.)
+			const agentStatus = toAgentStatus(p.agent_status)
+			return {
+				id: p.pane_id,
+				mux: 'herdr' as const,
+				// `false` BY CONSTRUCTION, not a stub and not a refusal: herdr has no floating-pane
+				// concept at all, so every pane it can report really is tiled. The create side refuses a
+				// `'pane:float'` open here by NAME because there is no truthful pane to hand back; the
+				// read side has a truthful answer, and this is it. Unconditional rather than
+				// conditionally-spread like the four fields below it, because `LivePane.floating` is
+				// required: absence is not one of its states.
+				floating: false,
+				...(harness !== undefined ? { harness } : {}),
+				...(harnessAlias !== undefined ? { harnessAlias } : {}),
+				...(agentStatus !== undefined ? { agentStatus } : {}),
+				...(p.cwd !== undefined ? { cwd: p.cwd } : {}),
+				...(label !== undefined ? { label } : {}),
+			}
+		})
 }

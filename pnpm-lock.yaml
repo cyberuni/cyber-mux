@@ -256,8 +256,8 @@ importers:
   packages/cyber-mux:
     dependencies:
       cyber-agentkit:
-        specifier: ^2.0.0
-        version: 2.0.0(clibuilder@12.2.0(js-yaml@4.3.2))
+        specifier: ^2.27.0
+        version: 2.27.0(clibuilder@12.2.0(js-yaml@4.3.2))
     devDependencies:
       '@types/node':
         specifier: ^24.10.1
@@ -2046,12 +2046,12 @@ packages:
     resolution: {integrity: sha512-0LrrStPOdJj+SPCCrGhzryycLjwcgUSHBtxNA8aIDxf0GLsRh1cKYhB00Gd1lDOS4yGH69+SNn13+TWbVHETFQ==}
     engines: {node: ^10 || ^12.20.0 || ^14.13.0 || >=15.0.0, npm: '>=7.0.0'}
 
-  cyber-agentkit@2.0.0:
-    resolution: {integrity: sha512-+errwcKErS+ZJ+lImtofk8etwcobxYaNRm4Q6V+cL8GM09eN8FJtNePmJGG4xv+V+cq0ptuH3hekv20dmY7Tww==}
-    engines: {node: '>=22'}
+  cyber-agentkit@2.27.0:
+    resolution: {integrity: sha512-YdSr4lkMvQIiWywD+P8hqYDaJAnGJ/zlk3J68XEHQnwRYAInqIPiz3h4/DxoYm+wlJJ0fkisw5JmRdR5xdwkPw==}
+    engines: {node: ^22.12 || >=24}
     hasBin: true
     peerDependencies:
-      clibuilder: ^12.0.0
+      clibuilder: ^12.2.0
     peerDependenciesMeta:
       clibuilder:
         optional: true
@@ -5127,7 +5127,7 @@ snapshots:
     dependencies:
       css-tree: 2.2.1
 
-  cyber-agentkit@2.0.0(clibuilder@12.2.0(js-yaml@4.3.2)):
+  cyber-agentkit@2.27.0(clibuilder@12.2.0(js-yaml@4.3.2)):
     optionalDependencies:
       clibuilder: 12.2.0(js-yaml@4.3.2)
 

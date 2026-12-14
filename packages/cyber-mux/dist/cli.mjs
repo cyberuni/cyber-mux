@@ -1,11 +1,11 @@
-import { basename, dirname, isAbsolute, join, normalize, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, normalize, posix, relative, resolve, sep, win32 } from "node:path";
 import { inspect, styleText } from "node:util";
 import { homedir } from "node:os";
-import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { execFile, execFileSync } from "node:child_process";
+import { lstat, readFile, readdir, readlink, realpath, unlink, writeFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
-import { lstat, readFile, readdir, readlink, realpath, unlink, writeFile } from "node:fs/promises";
 //#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/ref.js
 /**
 * Next-step references: `ref()` names another command, and the runner renders it as a command line.
@@ -4936,6 +4936,625 @@ const CMUX_KEY_RENAMES = {
 function toCmuxKey(key) {
 	return CMUX_KEY_RENAMES[key] ?? key.toLowerCase();
 }
+new Set("a an and are as at be by can do does for from has have how in into is it its of on or that the their this to what when which with without".split(" "));
+/** The repository that holds the registry, its branch, and the folder of entries in it. */
+const interfaceRegistry = {
+	owner: "cyber-uni",
+	repo: "cyber-agentkit",
+	branch: "main",
+	folder: "registry/interfaces"
+};
+interfaceRegistry.folder;
+/** The web page of one registry folder. */
+function registryFolderUrl(folder) {
+	return `https://github.com/${interfaceRegistry.owner}/${interfaceRegistry.repo}/tree/${interfaceRegistry.branch}/${folder}`;
+}
+registryFolderUrl(interfaceRegistry.folder);
+registryFolderUrl({
+	folder: "registry/capabilities",
+	noun: "capability reference",
+	short: "capability reference",
+	counted: ["system", "systems"],
+	branch: "register-capabilities"
+}.folder);
+const harnessIds = [
+	"claude-code",
+	"cursor",
+	"grok",
+	"codex",
+	"copilot-cli",
+	"opencode",
+	"kilo",
+	"gemini-cli",
+	"qwen-code",
+	"vscode-copilot",
+	"cline",
+	"crush",
+	"openhands",
+	"augment"
+];
+[
+	{
+		extension: ".json",
+		format: "json"
+	},
+	{
+		extension: ".yaml",
+		format: "yaml"
+	},
+	{
+		extension: ".yml",
+		format: "yaml"
+	},
+	{
+		extension: ".toml",
+		format: "toml"
+	},
+	{
+		extension: ".txt",
+		format: "txt"
+	}
+].map(({ extension }) => extension);
+//#endregion
+//#region ../../node_modules/.pnpm/cyber-agentkit@2.27.0_clibuilder@12.2.0_js-yaml@4.3.2_/node_modules/cyber-agentkit/dist/index.js
+const claudeUsage = {
+	event: "result",
+	tokens: "usage",
+	costUsd: "total_cost_usd",
+	accumulate: "last"
+};
+const qwenUsage = {
+	event: "result",
+	tokens: "usage",
+	accumulate: "last"
+};
+const unverified = "has a documented one-shot mode, but its flags were not read directly from a vendor page, so they are not encoded";
+/**
+* How to run a harness non-interactively on one prompt: the command, how to choose the model and
+* permission mode, the output formats and where usage appears in them, the transcript location,
+* and the exit codes.
+*
+* Returns `supported: false` for Copilot in VS Code, which documents no headless mode (E-VSC-H1).
+* Returns `supported: 'unknown'` for OpenCode, Kilo Code, Cline, Crush, OpenHands, and the Auggie
+* CLI: each has a one-shot mode, but the research read it only through a summarizing fetch or from
+* source (E-OC-H1, E-KILO-H1, E-CLINE-H1, E-CRUSH-H1, E-OH-H1, E-AUG-H1). Grok Build's `grok -p` is
+* supported (E-GROK-H1).
+*/
+function headlessInvocation(harness) {
+	switch (harness) {
+		case "claude-code": return {
+			harness,
+			supported: true,
+			executable: "claude",
+			oneShot: ["-p"],
+			modelFlag: "--model",
+			modelTiers: {
+				low: "haiku",
+				small: "haiku",
+				mid: "sonnet",
+				top: "opus",
+				research: ["E-CC-H13"]
+			},
+			permission: {
+				flag: "--permission-mode",
+				values: [
+					"acceptEdits",
+					"auto",
+					"bypassPermissions",
+					"manual",
+					"dontAsk",
+					"plan"
+				],
+				unattended: ["--permission-mode", "bypassPermissions"]
+			},
+			outputFormats: [
+				{
+					name: "text",
+					args: []
+				},
+				{
+					name: "json",
+					args: ["--output-format", "json"],
+					usage: claudeUsage
+				},
+				{
+					name: "stream-json",
+					args: [
+						"--output-format",
+						"stream-json",
+						"--verbose"
+					],
+					usage: claudeUsage
+				}
+			],
+			transcript: {
+				path: "~/.claude/projects/<project>/<session-id>.jsonl",
+				baseDirEnv: "CLAUDE_CONFIG_DIR",
+				disable: ["--no-session-persistence"]
+			},
+			exitCodes: [{
+				code: 0,
+				meaning: "success"
+			}, {
+				code: 143,
+				meaning: "terminated by SIGTERM"
+			}],
+			isolation: {
+				configDir: {
+					env: "CLAUDE_CONFIG_DIR",
+					default: "~/.claude"
+				},
+				projectSkills: ".claude/skills",
+				projectInstructions: "CLAUDE.md",
+				pluginFlag: "--plugin-dir",
+				login: {
+					store: "separate",
+					env: "CLAUDE_SECURESTORAGE_CONFIG_DIR",
+					keychainOn: ["darwin"],
+					passEnv: ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"],
+					status: ["auth", "status"]
+				},
+				env: {
+					BASH_DEFAULT_TIMEOUT_MS: "30000",
+					BASH_MAX_TIMEOUT_MS: "120000",
+					CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1",
+					ENABLE_CLAUDEAI_MCP_SERVERS: "false",
+					CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR: "1"
+				},
+				containment: {
+					settings: "claude-code",
+					fileTools: {
+						Read: "read",
+						Glob: "read",
+						Grep: "read",
+						Write: "write",
+						Edit: "write",
+						MultiEdit: "write",
+						NotebookEdit: "write"
+					},
+					mountPoints: {
+						files: [
+							".mcp.json",
+							".claude/launch.json",
+							".claude/scheduled_tasks.json",
+							".claude/loop.md",
+							".claude/settings.json",
+							".claude/settings.local.json"
+						],
+						folders: [
+							".claude/workflows",
+							".claude/routines",
+							".claude/output-styles",
+							".claude/skills",
+							".claude/commands",
+							".claude/agents",
+							".claude/hooks"
+						]
+					},
+					research: ["E-CC-D15", "E-CC-D20"]
+				},
+				slashCommandRecord: {
+					folder: "projects",
+					text: "<command-name>/<command></command-name>",
+					research: ["E-CC-H14"]
+				},
+				subagents: {
+					tool: "Agent",
+					research: ["E-CC-H15"]
+				},
+				research: [
+					"E-CC-D7",
+					"E-CC-D11",
+					"E-CC-D12",
+					"E-CC-D13",
+					"E-CC-D14",
+					"E-CC-D16",
+					"E-CC-D17",
+					"E-CC-L1",
+					"E-CC-H7",
+					"E-CC-I1"
+				]
+			},
+			research: [
+				"E-CC-H1",
+				"E-CC-H2",
+				"E-CC-H3",
+				"E-CC-H4",
+				"E-CC-H5",
+				"E-CC-H6"
+			]
+		};
+		case "codex": return {
+			harness,
+			supported: true,
+			executable: "codex",
+			oneShot: ["exec"],
+			modelFlag: "--model",
+			permission: {
+				flag: "--sandbox",
+				values: [
+					"read-only",
+					"workspace-write",
+					"danger-full-access"
+				],
+				unattended: ["--dangerously-bypass-approvals-and-sandbox"]
+			},
+			outputFormats: [{
+				name: "text",
+				args: []
+			}, {
+				name: "jsonl",
+				args: ["--json"],
+				usage: {
+					event: "turn.completed",
+					tokens: "usage",
+					accumulate: "sum"
+				}
+			}],
+			transcript: {
+				path: "~/.codex/sessions/<yyyy>/<mm>/<dd>/rollout-<timestamp>-<thread-id>.jsonl",
+				baseDirEnv: "CODEX_HOME",
+				disable: ["--ephemeral"]
+			},
+			exitCodes: [{
+				code: 0,
+				meaning: "success"
+			}, {
+				code: 1,
+				meaning: "the run reported a fatal error, or the prompt or options were invalid"
+			}],
+			isolation: {
+				configDir: {
+					env: "CODEX_HOME",
+					default: "~/.codex"
+				},
+				projectSkills: ".agents/skills",
+				projectInstructions: "AGENTS.md",
+				login: {
+					store: "config-dir",
+					args: ["--ignore-user-config", "--ignore-rules"],
+					passEnv: ["OPENAI_API_KEY", "CODEX_API_KEY"]
+				},
+				leaks: "the global AGENTS.md in the Codex config folder (`$CODEX_HOME/AGENTS.md`)",
+				subagents: {
+					always: true,
+					research: ["E-CODEX-H8"]
+				},
+				research: [
+					"E-CODEX-D8",
+					"E-CODEX-L1",
+					"E-CODEX-H6",
+					"E-CODEX-H7",
+					"E-CODEX-I1"
+				]
+			},
+			research: [
+				"E-CODEX-H1",
+				"E-CODEX-H2",
+				"E-CODEX-H3",
+				"E-CODEX-H4",
+				"E-CODEX-H5"
+			]
+		};
+		case "copilot-cli": return {
+			harness,
+			supported: true,
+			executable: "copilot",
+			oneShot: [],
+			promptFlag: "-p",
+			modelFlag: "--model",
+			permission: {
+				values: [],
+				unattended: ["--allow-all"]
+			},
+			outputFormats: [{
+				name: "text",
+				args: []
+			}, {
+				name: "json",
+				args: ["--output-format", "json"]
+			}],
+			transcript: {
+				path: "~/.copilot/session-state/<session-id>/events.jsonl",
+				baseDirEnv: "COPILOT_HOME"
+			},
+			exitCodes: [],
+			research: [
+				"E-COPILOT-H1",
+				"E-COPILOT-H2",
+				"E-COPILOT-H3"
+			]
+		};
+		case "cursor": return {
+			harness,
+			supported: true,
+			executable: "cursor-agent",
+			oneShot: ["-p"],
+			modelFlag: "--model",
+			permission: {
+				values: [],
+				unattended: ["--force"]
+			},
+			outputFormats: [
+				{
+					name: "text",
+					args: []
+				},
+				{
+					name: "json",
+					args: ["--output-format", "json"]
+				},
+				{
+					name: "stream-json",
+					args: ["--output-format", "stream-json"]
+				}
+			],
+			exitCodes: [{
+				code: 0,
+				meaning: "success"
+			}, {
+				code: 1,
+				meaning: "failure"
+			}],
+			research: [
+				"E-CUR-H1",
+				"E-CUR-H2",
+				"E-CUR-H3"
+			]
+		};
+		case "grok": return {
+			harness,
+			supported: true,
+			executable: "grok",
+			oneShot: ["-p"],
+			modelFlag: "--model",
+			permission: {
+				flag: "--permission-mode",
+				values: [
+					"default",
+					"acceptEdits",
+					"auto",
+					"dontAsk",
+					"bypassPermissions",
+					"plan"
+				],
+				unattended: ["--permission-mode", "bypassPermissions"]
+			},
+			outputFormats: [
+				{
+					name: "plain",
+					args: []
+				},
+				{
+					name: "json",
+					args: ["--output-format", "json"]
+				},
+				{
+					name: "streaming-json",
+					args: ["--output-format", "streaming-json"]
+				},
+				{
+					name: "streaming-messages-json",
+					args: ["--output-format", "streaming-messages-json"]
+				},
+				{
+					name: "stream-json",
+					args: ["--output-format", "stream-json"]
+				}
+			],
+			exitCodes: [],
+			research: ["E-GROK-H1"]
+		};
+		case "gemini-cli": return {
+			harness,
+			supported: true,
+			executable: "gemini",
+			oneShot: [],
+			promptFlag: "-p",
+			modelFlag: "--model",
+			permission: {
+				flag: "--approval-mode",
+				values: [
+					"default",
+					"auto_edit",
+					"yolo",
+					"plan"
+				],
+				unattended: ["--approval-mode", "yolo"]
+			},
+			outputFormats: [
+				{
+					name: "text",
+					args: []
+				},
+				{
+					name: "json",
+					args: ["--output-format", "json"],
+					usage: {
+						tokens: "stats",
+						accumulate: "last"
+					}
+				},
+				{
+					name: "stream-json",
+					args: ["--output-format", "stream-json"],
+					usage: {
+						event: "result",
+						tokens: "stats",
+						accumulate: "last"
+					}
+				}
+			],
+			transcript: { path: "~/.gemini/tmp/<project_hash>/chats/" },
+			exitCodes: [
+				{
+					code: 0,
+					meaning: "success"
+				},
+				{
+					code: 1,
+					meaning: "general error or API failure"
+				},
+				{
+					code: 42,
+					meaning: "input error: an invalid prompt or arguments"
+				},
+				{
+					code: 53,
+					meaning: "turn limit exceeded"
+				}
+			],
+			research: [
+				"E-GEM-H1",
+				"E-GEM-H2",
+				"E-GEM-H3"
+			]
+		};
+		case "qwen-code": return {
+			harness,
+			supported: true,
+			executable: "qwen",
+			oneShot: [],
+			promptFlag: "-p",
+			modelFlag: "--model",
+			permission: {
+				flag: "--approval-mode",
+				values: [
+					"plan",
+					"default",
+					"auto-edit",
+					"auto",
+					"yolo"
+				],
+				unattended: ["--approval-mode", "yolo"]
+			},
+			outputFormats: [
+				{
+					name: "text",
+					args: []
+				},
+				{
+					name: "json",
+					args: ["--output-format", "json"],
+					usage: qwenUsage
+				},
+				{
+					name: "stream-json",
+					args: ["--output-format", "stream-json"],
+					usage: qwenUsage
+				}
+			],
+			transcript: { path: "~/.qwen/projects/<sanitized-cwd>/chats/" },
+			exitCodes: [
+				{
+					code: 53,
+					meaning: "turn limit exceeded"
+				},
+				{
+					code: 55,
+					meaning: "tool-call or wall-time budget exceeded"
+				},
+				{
+					code: 130,
+					meaning: "interrupted by SIGINT"
+				}
+			],
+			research: ["E-QWEN-H1", "E-QWEN-H2"]
+		};
+		case "vscode-copilot": return {
+			harness,
+			supported: false,
+			reason: "agent mode runs inside the editor; the docs point terminal use to the Copilot CLI",
+			research: ["E-VSC-H1"]
+		};
+		case "opencode": return {
+			harness,
+			supported: "unknown",
+			reason: `\`opencode run\` ${unverified}`,
+			research: ["E-OC-H1"]
+		};
+		case "kilo": return {
+			harness,
+			supported: "unknown",
+			reason: `\`kilo run\` ${unverified}`,
+			research: ["E-KILO-H1"]
+		};
+		case "cline": return {
+			harness,
+			supported: "unknown",
+			reason: `the Cline CLI ${unverified}`,
+			research: ["E-CLINE-H1"]
+		};
+		case "crush": return {
+			harness,
+			supported: "unknown",
+			reason: `\`crush run\` ${unverified}`,
+			research: ["E-CRUSH-H1"]
+		};
+		case "openhands": return {
+			harness,
+			supported: "unknown",
+			reason: `\`openhands --headless\` ${unverified}`,
+			research: ["E-OH-H1"]
+		};
+		case "augment": return {
+			harness,
+			supported: "unknown",
+			reason: `\`auggie --print\` ${unverified}`,
+			research: ["E-AUG-H1"]
+		};
+	}
+}
+function isExecutable(path, platform) {
+	try {
+		if (!statSync(path).isFile()) return false;
+		if (platform !== "win32") accessSync(path, constants.X_OK);
+		return true;
+	} catch {
+		return false;
+	}
+}
+/** True when two PATH hits are the same inode (Grok's `cursor-agent` alias of `grok`, E-GROK-N1). */
+function sameFile(left, right) {
+	try {
+		const a = statSync(realpathSync(left));
+		const b = statSync(realpathSync(right));
+		return a.dev === b.dev && a.ino === b.ino;
+	} catch {
+		return false;
+	}
+}
+/**
+* The harnesses installed on this machine: those whose verified headless executable (R9) is on `PATH`
+* (`.research/harness-detection/conclusion.md`, R11). The executable is not run.
+*
+* A harness with no verified command is never reported. That includes the Cursor IDE without `cursor-agent`
+* and Copilot in VS Code: every other signal for them, such as a `cursor` or `code` command or an app,
+* user-data, or extension folder, was checked and rejected (E-CUR-N1, E-CUR-N2, E-VSC-N1–N5). `agent` on
+* `PATH` is not accepted (E-GROK-N3). A `cursor-agent` that is the same file as `grok` is Grok's installer
+* alias, not Cursor (E-GROK-N1).
+*/
+function installedHarnesses({ env = process.env, platform = process.platform } = {}) {
+	const windows = platform === "win32";
+	const dirs = (env["PATH"] ?? env["Path"] ?? "").split(windows ? win32.delimiter : posix.delimiter).filter(Boolean);
+	const extensions = windows ? (env["PATHEXT"] || ".COM;.EXE;.BAT;.CMD").split(";").filter(Boolean) : [""];
+	const found = [];
+	for (const harness of harnessIds) {
+		const invocation = headlessInvocation(harness);
+		if (invocation.supported !== true) continue;
+		const { executable, research } = invocation;
+		const path = dirs.flatMap((dir) => extensions.map((ext) => join(dir, `${executable}${ext}`))).find((candidate) => isExecutable(candidate, platform));
+		if (path) found.push({
+			harness,
+			executable,
+			path,
+			evidence: [path],
+			research
+		});
+	}
+	const grok = found.find((entry) => entry.harness === "grok");
+	return grok === void 0 ? found : found.filter((entry) => entry.harness !== "cursor" || !sameFile(entry.path, grok.path));
+}
 //#endregion
 //#region src/ratio.ts
 /**
@@ -5604,34 +6223,7 @@ const herdrMuxAdapter = withJumpHistory({
 		return parseMovedPane(out, "herdr pane move");
 	},
 	listPanes(exec) {
-		const out = exec("herdr", ["pane", "list"]);
-		if (!out) return [];
-		let panes;
-		try {
-			panes = JSON.parse(out)?.result?.panes;
-		} catch {
-			return [];
-		}
-		if (!Array.isArray(panes)) return [];
-		let grokInstalled;
-		const hasGrok = () => grokInstalled ??= exec("grok", ["--version"]) !== null;
-		return panes.filter((p) => typeof p?.pane_id === "string").map((p) => {
-			const detected = p.agent || void 0;
-			const harness = detected === "cursor" && hasGrok() ? "grok" : detected;
-			const harnessAlias = harness !== detected ? detected : void 0;
-			const label = p.label || void 0;
-			const agentStatus = toAgentStatus(p.agent_status);
-			return {
-				id: p.pane_id,
-				mux: "herdr",
-				floating: false,
-				...harness !== void 0 ? { harness } : {},
-				...harnessAlias !== void 0 ? { harnessAlias } : {},
-				...agentStatus !== void 0 ? { agentStatus } : {},
-				...p.cwd !== void 0 ? { cwd: p.cwd } : {},
-				...label !== void 0 ? { label } : {}
-			};
-		});
+		return listHerdrPanes(exec);
 	},
 	regions: {
 		describeRegion(exec, target) {
@@ -6251,6 +6843,51 @@ function paneRead(exec, target, source, lines) {
 	];
 	if (lines != null) args.push("--lines", String(lines));
 	return exec("herdr", args) ?? "";
+}
+/**
+* Whether a pane herdr names `cursor` runs Grok Build, decided by cyber-agentkit, which owns harness
+* detection. `installedHarnesses()` reports `grok` when the `grok` CLI is on `PATH`, and reports a
+* `cursor-agent` only when it is a separate Cursor install: a `cursor-agent` that is the same file as
+* `grok` is Grok's installer alias (E-GROK-N1), and `agent` on `PATH` is never accepted (E-GROK-N3).
+* So `grok` present and no `cursor` entry is Grok Build; a separate `cursor-agent` keeps the pane
+* `cursor`, and so does a machine without the `grok` CLI.
+*/
+function cursorPaneIsGrok(installed) {
+	return installed.some((h) => h.harness === "grok") && !installed.some((h) => h.harness === "cursor");
+}
+/**
+* `herdrMuxAdapter.listPanes`, with the installed-harness probe injectable so a test never scans the
+* real `PATH`. The probe runs at most once per listing, and only when a pane reports `cursor`.
+*/
+function listHerdrPanes(exec, probe = installedHarnesses) {
+	const out = exec("herdr", ["pane", "list"]);
+	if (!out) return [];
+	let panes;
+	try {
+		panes = JSON.parse(out)?.result?.panes;
+	} catch {
+		return [];
+	}
+	if (!Array.isArray(panes)) return [];
+	let grok;
+	const isGrok = () => grok ??= cursorPaneIsGrok(probe());
+	return panes.filter((p) => typeof p?.pane_id === "string").map((p) => {
+		const detected = p.agent || void 0;
+		const harness = detected === "cursor" && isGrok() ? "grok" : detected;
+		const harnessAlias = harness !== detected ? detected : void 0;
+		const label = p.label || void 0;
+		const agentStatus = toAgentStatus(p.agent_status);
+		return {
+			id: p.pane_id,
+			mux: "herdr",
+			floating: false,
+			...harness !== void 0 ? { harness } : {},
+			...harnessAlias !== void 0 ? { harnessAlias } : {},
+			...agentStatus !== void 0 ? { agentStatus } : {},
+			...p.cwd !== void 0 ? { cwd: p.cwd } : {},
+			...label !== void 0 ? { label } : {}
+		};
+	});
 }
 //#endregion
 //#region src/agent-states.ts
@@ -9983,7 +10620,7 @@ const realPrompt = () => {
 	};
 };
 //#endregion
-//#region ../../node_modules/.pnpm/cyber-agentkit@2.0.0_clibuilder@12.2.0_js-yaml@4.3.2_/node_modules/cyber-agentkit/dist/worktrees.js
+//#region ../../node_modules/.pnpm/cyber-agentkit@2.27.0_clibuilder@12.2.0_js-yaml@4.3.2_/node_modules/cyber-agentkit/dist/worktrees.js
 /**
 * Whether a checkout has uncommitted changes, tracked or untracked, or `undefined` when git could not
 * say. `undefined` is not `false`: a caller deciding whether a worktree is safe to reuse must not read
