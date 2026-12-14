@@ -3367,7 +3367,7 @@ function homeHeader(options) {
 }
 //#endregion
 //#region package.json
-var version = "0.12.0";
+var version = "0.13.0";
 //#endregion
 //#region src/exec.ts
 const nodeExec$1 = (cmd, args) => {
