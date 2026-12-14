@@ -27,7 +27,7 @@ backend depends on. Use `tmux`, `rmux`, `herdr`, `wezterm`, `zellij`, `cmux`, or
 export CYBER_MUX=tmux CYBER_MUX_PANE=%3
 ```
 
-`cyber-mux doctor` prints exactly this line for your current pane, so you can pin it and skip
+`cyber-mux doctor --format text` prints exactly this line for your current pane, so you can pin it and skip
 discovery.
 
 ## 2. Ancestry discovery

@@ -9,7 +9,7 @@ treats an agent's token budget as a first-class constraint.
 
 ## Output formats
 
-`--format` takes `text` (the default, a human table), `json`, or `agent` (`toon` also works). The
+`--format` takes `agent` (the default; `toon` also works), `json`, or `text` (a human table). The
 CLI runs on [clibuilder](https://clibuilder.github.io/clibuilder/)'s `axi` output: a command returns
 its answer and clibuilder prints it, so the two machine forms are clibuilder's own encoders. `json` is
 compact JSON for a pipe into `jq`, and `agent` is [TOON](https://github.com/toon-format/toon), the same
@@ -73,8 +73,8 @@ ambiguity.
 
 ## What's still catching up
 
-TOON as the *default* output format (it ships today behind `--format agent`), `--fields`, and
-truncation with a size hint on `--full` are contract principles this bin has not yet built against.
+`--fields` and truncation with a size hint on `--full` are contract principles this bin has not yet
+built against.
 The structured error surface (stdout, exit codes, `help`), the `help` suggestion sites, the
 no-argument home view, and translated backend-failure text are shipped.
 

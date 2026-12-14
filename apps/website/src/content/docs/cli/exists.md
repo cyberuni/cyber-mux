@@ -5,7 +5,8 @@ description: Probe whether a single pane is still live.
 
 ## `cyber-mux exists`
 
-Probe whether a single pane is still live. Prints `live` or `gone`. Exits `0` when live, `1` when
+Probe whether a single pane is still live. Prints `pane` and `live: true|false` (TOON, the default),
+or the bare word `live` or `gone` with `--format text`. Exits `0` when live, `1` when
 gone — resolution runs before any output, so an ambiguous locator throws instead of printing either
 word for a question that has no single pane to be about.
 
@@ -22,7 +23,8 @@ rules.
 
 ```bash
 cyber-mux exists %3
-# live
+# pane: %3
+# live: true
 ```
 
 ```bash
