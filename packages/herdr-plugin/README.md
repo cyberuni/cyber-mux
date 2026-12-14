@@ -75,6 +75,28 @@ templates directory (`--to user`), so `cyber-mux template list` shows it from an
 it opens beside the pane that was focused. Esc, Ctrl-D, Ctrl-C, or no templates opens nothing. The
 popup runs the picker on a pseudo-terminal through `script` so a bare Esc can cancel it.
 
+## Jump recorder
+
+Moves made with herdr's own keys never pass through cyber-mux, so the plugin records them: each
+`pane.focused` runs `cyber-mux focus <new> --record-only --from <previous>`, and `focus-back` then
+returns across them. It needs no setup and no key.
+
+- One detached subscriber (`launcher/recorder.mjs`) reads herdr's `pane.focused` events in order and
+  records one move at a time. A per-event hook cannot do this: hooks run concurrently and out of
+  order, so the previous pane comes out wrong.
+- It starts from the `[[startup]]` command, and from a cheap `pane.focused` hook that only makes sure
+  it runs, because startup commands run only at server start or handoff, not after a first install
+  or an enable. A pidfile in the plugin's state directory keeps it to one copy.
+- It seeds the previous pane from the focused pane at start, and again after `events_lost`.
+- Events within 150 ms count as one move, so the workspace-then-tab pair herdr can emit for one jump
+  records only the target.
+- A move made by `cyber-mux focus` or `focus --back` is recorded once: it leaves a one-shot marker
+  that the recorded echo consumes.
+- It exits within 15 seconds of the plugin being disabled or unlinked, or when the server is gone.
+
+**Known limit:** `pane.focused` does not say which client moved focus. With several clients attached
+to one herdr server, their moves mix into one history.
+
 ## How it works
 
 - `launcher/launcher.mjs` resolves the pane under the action: `HERDR_PANE_ID`, or for a popup (which

@@ -45,3 +45,13 @@ placement = "popup"
 width = "60%"
 height = 16
 command = ["node", "launcher/template-open-popup.mjs"]
+
+# The jump recorder: moves made with herdr's own keys feed cyber-mux's jump history. `startup` runs
+# only at server start or handoff, so the `pane.focused` hook makes sure it also runs after a first
+# install or an enable. Both just start the one detached subscriber (`launcher/recorder.mjs`).
+[[startup]]
+command = ["node", "launcher/recorder.mjs", "ensure"]
+
+[[events]]
+on = "pane.focused"
+command = ["node", "launcher/recorder.mjs", "ensure"]
