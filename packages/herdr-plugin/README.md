@@ -9,6 +9,7 @@ It is private and not published to npm: herdr installs it from GitHub.
 | --------------- | ------------------------------------------- | -------------------------------------------------------- |
 | `focus-back`    | `cyber-mux focus --back`                    | Return to the pane the current pane was jumped into from |
 | `template-save` | `cyber-mux template save <name> --from <pane> --to user` | Ask for a name in a popup, then save the layout around the focused pane as a user template |
+| `template-open` | `cyber-mux template open` | Pick a saved template in a popup and open it beside the focused pane |
 
 ## Install
 
@@ -49,17 +50,30 @@ command = "cyber-mux.template-save"
 description = "cyber-mux: save layout as template"
 ```
 
+```toml
+[[keys.command]]
+key = "prefix+o"
+type = "plugin_action"
+command = "cyber-mux.template-open"
+description = "cyber-mux: open a template"
+```
+
 Test one without a key:
 
 ```bash
 herdr plugin action invoke focus-back --plugin cyber-mux
 herdr plugin action invoke template-save --plugin cyber-mux
+herdr plugin action invoke template-open --plugin cyber-mux
 ```
 
 `template-save` opens a popup that asks for a name. Enter saves, and the result stays on screen until
 a key is pressed. An empty name, Esc, or Ctrl-C saves nothing. The template is written to your user
 templates directory (`--to user`), so `cyber-mux template list` shows it from any folder, and
 `cyber-mux template show <name>` describes the layout around the pane that was focused.
+
+`template-open` opens a popup that lists your saved templates. Pick one by number, path, or name and
+it opens beside the pane that was focused. Esc, Ctrl-D, Ctrl-C, or no templates opens nothing. The
+popup runs the picker on a pseudo-terminal through `script` so a bare Esc can cancel it.
 
 ## How it works
 
