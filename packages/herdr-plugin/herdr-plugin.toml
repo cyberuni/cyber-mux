@@ -1,0 +1,19 @@
+id = "cyber-mux"
+name = "cyber-mux"
+version = "0.13.1"
+min_herdr_version = "0.9.5"
+description = "Run cyber-mux actions from herdr keys"
+platforms = ["linux", "macos"]
+
+# Installs the pinned cyber-mux into this plugin's own folder (no global install). The version below
+# is kept equal to packages/cyber-mux/package.json by `scripts/sync-herdr-plugin-pin.mjs` and
+# checked by launcher/pin.test.mjs. `herdr plugin link` skips this step; the launcher then falls
+# back to cyber-mux on PATH, then npx.
+[[build]]
+command = ["npm", "install", "--no-save", "--omit=dev", "--ignore-scripts", "--no-audit", "--no-fund", "--prefix", ".", "cyber-mux@0.13.1"]
+
+[[actions]]
+id = "focus-back"
+title = "Focus back to the previous pane"
+contexts = ["workspace"]
+command = ["node", "launcher/launcher.mjs", "focus", "--back"]
