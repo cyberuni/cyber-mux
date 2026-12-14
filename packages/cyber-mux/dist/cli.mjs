@@ -1,12 +1,12 @@
 import { basename, dirname, isAbsolute, join, normalize, posix, relative, resolve, sep, win32 } from "node:path";
 import { inspect, styleText } from "node:util";
 import { homedir } from "node:os";
-import { accessSync, constants, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { execFile, execFileSync } from "node:child_process";
-import { lstat, readFile, readdir, readlink, realpath, unlink, writeFile } from "node:fs/promises";
+import { accessSync, constants, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/ref.js
+import { lstat, readFile, readdir, readlink, realpath, unlink, writeFile } from "node:fs/promises";
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/ref.js
 /**
 * Next-step references: `ref()` names another command, and the runner renders it as a command line.
 * Imports nothing from the framework (axi-native RFC section 4.1; next-step-refs RFC).
@@ -65,8 +65,7 @@ function shellQuote$1(value) {
 	const s = String(value);
 	return /^[\w./:@%+=,-]+$/.test(s) ? s : `'${s.replace(/'/g, `'\\''`)}'`;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/app/errors.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/app/errors.js
 var _a;
 /**
 * The exit codes a clibuilder cli uses, following the AXI convention so an agent
@@ -142,7 +141,7 @@ var CliError = class CliError extends Error {
 		super(report.message);
 		this.name = "CliError";
 		this[_a] = true;
-		this.exitCode = validateExitCode(report.exitCode ?? exitCodes.error);
+		this.exitCode = validateExitCode$1(report.exitCode ?? exitCodes.error);
 		this.code = validateCode(report.code ?? "error");
 		this.details = validateDetails(report.details ?? {});
 		const lines = report.help === void 0 ? [] : Array.isArray(report.help) ? [...report.help] : [report.help];
@@ -163,7 +162,7 @@ function helpLinesOf(err) {
 function isReportedCliError(err) {
 	return err[reportedBrand] === true;
 }
-function validateExitCode(exitCode) {
+function validateExitCode$1(exitCode) {
 	if (Number.isInteger(exitCode) && exitCode >= 1 && exitCode <= 255) return exitCode;
 	throw new RangeError(`CliError exitCode must be an integer from 1 to 255, received ${exitCode}`);
 }
@@ -175,8 +174,7 @@ function validateDetails(details) {
 	for (const key of reservedKeys) if (key in details) throw new RangeError(`CliError details may not have the key "${key}"`);
 	return { ...details };
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/command/define.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/command/define.js
 /**
 * Defines a command with its argument and option types inferred.
 *
@@ -197,8 +195,7 @@ function validateDetails(details) {
 function command(cmd) {
 	return cmd;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/descriptor.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/descriptor.js
 /** Whether a descriptor option takes a value, as `args-minus` decides: a boolean or boolean literal is a flag. */
 function takesValue$1(data) {
 	const d = data.kind === "array" ? data.element : data;
@@ -227,8 +224,7 @@ function describeRange(min, max) {
 	if (max !== void 0) return ` <=${max}`;
 	return "";
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/props.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/props.js
 /** The property `key` of `object` itself, or `undefined` when only its prototype has one. */
 function getProp$1(object, key) {
 	return Object.prototype.hasOwnProperty.call(object, key) ? object[key] : void 0;
@@ -242,8 +238,7 @@ function setProp(object, key, value) {
 		configurable: true
 	});
 }
-//#endregion
-//#region ../../node_modules/.pnpm/args-minus@0.2.3/node_modules/args-minus/esm/t.js
+// ../../node_modules/.pnpm/args-minus@0.2.3/node_modules/args-minus/esm/t.js
 const descriptorBrand = Symbol.for("args-minus.descriptor");
 const descriptorVersion = 1;
 const methods = {
@@ -414,8 +409,7 @@ Array.prototype.map;
 Array.prototype.reduce;
 const ArraySlice = Array.prototype.slice;
 const ArrayPush = Array.prototype.push;
-//#endregion
-//#region ../../node_modules/.pnpm/args-minus@0.2.3/node_modules/args-minus/esm/tokenize_args.js
+// ../../node_modules/.pnpm/args-minus@0.2.3/node_modules/args-minus/esm/tokenize_args.js
 const DEFAULT_GRAMMAR = {
 	modifiers: "-",
 	terminator: "--"
@@ -486,8 +480,7 @@ function tokenizeArgs(args, grammar) {
 	}
 	return tokens;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/args-minus@0.2.3/node_modules/args-minus/esm/parse_args.js
+// ../../node_modules/.pnpm/args-minus@0.2.3/node_modules/args-minus/esm/parse_args.js
 /**
 * Thrown when the input does not fit the declarations: a usage error the caller can fix.
 */
@@ -919,11 +912,9 @@ function* checkDefault(declaration, name) {
 	yield* runChecks(d, declaration.default, name, failFor(name));
 	checkedDefaults.set(declaration, true);
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/invocation/argv_occurrences.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/invocation/argv_occurrences.js
 const optionOccurrences = /* @__PURE__ */ new WeakMap();
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/invocation/lookup.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/invocation/lookup.js
 /**
 * @param fallback a command whose options apply to every command (the global options).
 * It decides how many following tokens such an option takes,
@@ -1144,8 +1135,7 @@ function lookupOptions(command, key) {
 	});
 	return optKey ? [optKey, opts[optKey]] : [];
 }
-//#endregion
-//#region ../../node_modules/.pnpm/@toon-format+toon@4.1.1/node_modules/@toon-format/toon/dist/index.mjs
+// ../../node_modules/.pnpm/@toon-format+toon@4.4.0/node_modules/@toon-format/toon/dist/index.mjs
 const NULL_LITERAL = "null";
 const DELIMITERS = {
 	comma: ",",
@@ -1244,7 +1234,7 @@ function normalizeValue(value) {
 		return value.toString();
 	}
 	if (value instanceof Date) return value.toISOString();
-	if (Array.isArray(value)) return value.map(normalizeValue);
+	if (Array.isArray(value)) return Array.from(value, normalizeValue);
 	if (value instanceof Set) return Array.from(value).map(normalizeValue);
 	if (value instanceof Map) return Object.fromEntries(Array.from(value, ([k, v]) => [String(k), normalizeValue(v)]));
 	if (isPlainObject(value)) {
@@ -1315,21 +1305,7 @@ function assertValidDelimiter(delimiter) {
 function isValidUnquotedKey(key) {
 	return /^[A-Z_][\w.]*$/i.test(key);
 }
-/**
-* Determines if a string value can be safely encoded without quotes.
-*
-* @remarks
-* A string needs quoting if it:
-* - Is empty
-* - Has leading or trailing whitespace
-* - Could be confused with a literal (boolean, null, number)
-* - Contains structural characters (colons, brackets, braces)
-* - Contains quotes or backslashes (need escaping)
-* - Contains control characters (newlines, tabs, etc.)
-* - Contains the active delimiter
-* - Starts with a list marker (hyphen)
-* - Starts with a comment marker (#)
-*/
+/** Determines if a string value can be safely encoded without quotes. */
 function isSafeUnquoted(value, delimiter = DEFAULT_DELIMITER) {
 	if (!value) return false;
 	if (/^[ \t]|[ \t]$/.test(value)) return false;
@@ -1427,7 +1403,7 @@ function collectLeafValues(row, fields, leaves) {
 }
 function* encodeJsonValue(value, options, depth) {
 	if (isEncodablePrimitive(value)) {
-		const encodedPrimitive = encodePrimitive(value, options.delimiter);
+		const encodedPrimitive = typeof value === "string" && value.startsWith("﻿") ? `"${escapeString(value)}"` : encodePrimitive(value, options.delimiter);
 		if (encodedPrimitive !== "") yield encodedPrimitive;
 		return;
 	}
@@ -1572,13 +1548,14 @@ function* encodeObjectAsListItemLines(obj, depth, options) {
 	}
 	const encodedKey = encodeKey(firstKey);
 	if (isEncodablePrimitive(firstValue)) yield indentedListItem(depth, `${encodedKey}: ${encodePrimitive(firstValue, options.delimiter)}`, options.indentSize);
-	else if (isJsonArray(firstValue)) if (firstValue.length === 0) yield indentedListItem(depth, `${encodedKey}: []`, options.indentSize);
-	else if (isArrayOfPrimitives(firstValue)) yield indentedListItem(depth, `${encodedKey}${encodeInlineArrayLine(firstValue, options.delimiter)}`, options.indentSize);
-	else {
-		yield indentedListItem(depth, `${encodedKey}${formatHeader(firstValue.length, { delimiter: options.delimiter })}`, options.indentSize);
-		for (const item of firstValue) yield* encodeListItemValueLines(item, depth + 2, options);
-	}
-	else if (isJsonObject(firstValue)) {
+	else if (isJsonArray(firstValue)) {
+		if (firstValue.length === 0) yield indentedListItem(depth, `${encodedKey}: []`, options.indentSize);
+		else if (isArrayOfPrimitives(firstValue)) yield indentedListItem(depth, `${encodedKey}${encodeInlineArrayLine(firstValue, options.delimiter)}`, options.indentSize);
+		else {
+			yield indentedListItem(depth, `${encodedKey}${formatHeader(firstValue.length, { delimiter: options.delimiter })}`, options.indentSize);
+			for (const item of firstValue) yield* encodeListItemValueLines(item, depth + 2, options);
+		}
+	} else if (isJsonObject(firstValue)) {
 		yield indentedListItem(depth, `${encodedKey}:`, options.indentSize);
 		if (!isEmptyObject(firstValue)) yield* encodeObjectLines(firstValue, depth + 2, options);
 	}
@@ -1586,12 +1563,13 @@ function* encodeObjectAsListItemLines(obj, depth, options) {
 }
 function* encodeListItemValueLines(value, depth, options) {
 	if (isEncodablePrimitive(value)) yield indentedListItem(depth, encodePrimitive(value, options.delimiter), options.indentSize);
-	else if (isJsonArray(value)) if (isArrayOfPrimitives(value)) yield indentedListItem(depth, encodeInlineArrayLine(value, options.delimiter), options.indentSize);
-	else {
-		yield indentedListItem(depth, formatHeader(value.length, { delimiter: options.delimiter }), options.indentSize);
-		for (const item of value) yield* encodeListItemValueLines(item, depth + 1, options);
-	}
-	else if (isJsonObject(value)) yield* encodeObjectAsListItemLines(value, depth, options);
+	else if (isJsonArray(value)) {
+		if (isArrayOfPrimitives(value)) yield indentedListItem(depth, encodeInlineArrayLine(value, options.delimiter), options.indentSize);
+		else {
+			yield indentedListItem(depth, formatHeader(value.length, { delimiter: options.delimiter }), options.indentSize);
+			for (const item of value) yield* encodeListItemValueLines(item, depth + 1, options);
+		}
+	} else if (isJsonObject(value)) yield* encodeObjectAsListItemLines(value, depth, options);
 }
 function indentedLine(depth, content, indentSize) {
 	return " ".repeat(indentSize * depth) + content;
@@ -1649,10 +1627,6 @@ function transformArray(arr, replacer, path) {
 /**
 * Encodes a JavaScript value into TOON format string.
 *
-* @param input Any JavaScript value (objects, arrays, primitives)
-* @param options Optional encoding configuration
-* @returns TOON formatted string
-*
 * @example
 * ```ts
 * encode({ name: 'Ada', age: 30 })
@@ -1678,10 +1652,6 @@ function encode$1(input, options) {
 *
 * This function yields TOON lines one at a time without building the full string,
 * making it suitable for streaming large outputs to files, HTTP responses, or process stdout.
-*
-* @param input Any JavaScript value (objects, arrays, primitives)
-* @param options Optional encoding configuration
-* @returns Iterable of TOON lines (without trailing newlines)
 *
 * @example
 * ```ts
@@ -1711,8 +1681,7 @@ function resolveOptions(options) {
 		replacer: options?.replacer
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/text.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/text.js
 /**
 * The `text` encoder, the same rendering as `@clibuilder/axi`'s `renderText`.
 * Imports nothing from the framework (axi-native RFC section 4.1).
@@ -1745,8 +1714,7 @@ function renderText(value) {
 		return previous && (previous.length > 1 || block.length > 1) ? ["", ...block] : block;
 	}).join("\n");
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/encode.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/encode.js
 /**
 * The single place an answer is turned into text.
 * Imports nothing from the framework (axi-native RFC section 4.1).
@@ -1801,8 +1769,7 @@ function errorOutput({ message, code, details, help }) {
 	if (help && help.length > 0) output.help = [...help];
 	return output;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/builtin/base_command.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/builtin/base_command.js
 const globalFormat = Symbol.for("clibuilder.global-format");
 /**
 * Marks a command's own `format` option that gives way to the global `--format`:
@@ -1873,8 +1840,7 @@ function yieldToGlobalFormat(command) {
 		options
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/plugins/registry.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/plugins/registry.js
 /** Creates a key for a single value. `id` must be unique across extensions. */
 function defineKey(id) {
 	return {
@@ -1923,8 +1889,7 @@ function createRegistry() {
 		}
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/config/key.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/config/key.js
 /**
 * The shared-state key the `clibuilder/config` extension stores the resolved config under.
 *
@@ -1932,8 +1897,7 @@ function createRegistry() {
 * so it lives apart from the loader: a cli without `.use(config())` never imports `config.ts`.
 */
 const configKey = defineKey("clibuilder.config");
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/invocation/argv.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/invocation/argv.js
 function parseArgv(argv) {
 	const occurrences = [];
 	const result = argv.slice(2).reduce((result, v) => {
@@ -2018,8 +1982,7 @@ function endOption(state) {
 		values: []
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/invocation/descriptors.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/invocation/descriptors.js
 const declarations = /* @__PURE__ */ new WeakMap();
 /**
 * Converts and checks every declaration of the matched command through `args-minus`,
@@ -2117,8 +2080,7 @@ function rawValues(input) {
 	if (input.type === "argument") return input.values;
 	return input.occurrences.map((o) => o.tokens.join(" "));
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/answer.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/answer.js
 /**
 * The result channel: what `run()` returns, and how it is printed under `output: 'axi'`.
 * Imports nothing from the framework (axi-native RFC section 4.1).
@@ -2131,10 +2093,21 @@ const answerKey = Symbol.for("clibuilder.answer");
 * inside it. A renderer for the format replaces the encoder: its string is written verbatim, and the
 * `help` follows it, encoded. `parse()` resolves to `value`.
 *
+* The cli exits with `exitCode`, 0 by default, in either output mode.
+* A non-zero one returns an answer that is also a failure, printed as a result rather than as an error.
+*
 * @example
 * ```ts
 * run() {
 * 	return result({ items }, { help: 'Run `my-cli show <id>` for one', render: { text: (v) => table(v.items) } })
+* }
+* ```
+*
+* @example
+* ```ts
+* run({ name }) {
+* 	const exists = panes.has(name)
+* 	return result({ exists }, { exitCode: exists ? exitCodes.success : exitCodes.error })
 * }
 * ```
 */
@@ -2143,7 +2116,8 @@ function result(value, options = {}) {
 		[answerKey]: "result",
 		value,
 		help: helpLines(options.help),
-		render: options.render
+		render: options.render,
+		exitCode: validateExitCode(options.exitCode)
 	};
 }
 /**
@@ -2151,11 +2125,13 @@ function result(value, options = {}) {
 * whatever the format, ending on a newline. `parse()` resolves to `content`.
 *
 * For output that is already the answer, such as Markdown, a diff or a file.
+* The cli exits with `exitCode`, 0 by default, in either output mode.
 */
-function document(content) {
+function document(content, options = {}) {
 	return {
 		[answerKey]: "document",
-		value: String(content)
+		value: String(content),
+		exitCode: validateExitCode(options.exitCode)
 	};
 }
 function isAnswer(value) {
@@ -2163,6 +2139,15 @@ function isAnswer(value) {
 }
 function answerValue(returned) {
 	return isAnswer(returned) ? returned.value : returned;
+}
+/**
+* The code the cli exits with for what `run()` returned: the `exitCode` of a `result()` or `document()`, otherwise 0.
+* Read field by field: an answer from an older copy of clibuilder has no `exitCode`.
+*/
+function answerExitCode(returned) {
+	if (!isAnswer(returned)) return 0;
+	const code = returned.exitCode;
+	return typeof code === "number" ? code : 0;
 }
 /**
 * The text written on stdout for what `run()` returned, ending on one newline, or `undefined` when nothing is printed.
@@ -2218,11 +2203,15 @@ function helpLines(help) {
 	if (help === void 0) return [];
 	return Array.isArray(help) ? [...help] : [help];
 }
+function validateExitCode(exitCode) {
+	if (exitCode === void 0) return 0;
+	if (Number.isInteger(exitCode) && exitCode >= 0 && exitCode <= 255) return exitCode;
+	throw new RangeError(`an answer's exitCode must be an integer from 0 to 255, received ${exitCode}`);
+}
 function line(text) {
 	return text.endsWith("\n") ? text : `${text}\n`;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/error.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/error.js
 /** Describes one `lookupCommand` error in the terms the caller used. `command` tells an argument name from an option name. */
 function formatLookupError(error, command) {
 	switch (error.type) {
@@ -2249,8 +2238,7 @@ function formatOption(key) {
 function toArray$1(value) {
 	return Array.isArray(value) ? value : [value];
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/wrap.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/wrap.js
 /**
 * Wraps `text` at `width` columns, breaking only between words; a longer word stays whole.
 * A tab counts as four spaces.
@@ -2272,8 +2260,7 @@ function wrap(text, width) {
 	}
 	return lines.join("\n");
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/help.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/help.js
 const RIGHT_PADDING = 2;
 const MIN_LHS_WIDTH = 25;
 /**
@@ -2600,8 +2587,7 @@ function cell(value) {
 	if (typeof value === "object" && value !== null) return JSON.stringify(value);
 	return value;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/render/usage_error.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/render/usage_error.js
 const rank = {
 	"invalid-key": 0,
 	"conflicting-options": 1,
@@ -2751,8 +2737,7 @@ function quote(value) {
 function toArray(value) {
 	return Array.isArray(value) ? value : [value];
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/app/state.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/app/state.js
 function state(options) {
 	const { name, description = "", version } = options;
 	return {
@@ -2763,8 +2748,7 @@ function state(options) {
 		command: getBaseCommand(description, { format: options.format })
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/app/usage_errors.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/app/usage_errors.js
 /**
 * Looks the invocation up on the base command, the single source of truth for the global options.
 * A bad `--format` value falls back to `format`, so its usage error is reported in a valid format and cannot loop.
@@ -2822,8 +2806,7 @@ function withAllowedFormats(baseCommand) {
 		allowed: formats
 	} : e;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/app/builder.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/app/builder.js
 function builder(context, options) {
 	const s = state(options);
 	const format = options.format ?? "toon";
@@ -3011,7 +2994,7 @@ function builder(context, options) {
 				for (const hook of beforeRunHooks) await hook(run);
 			} catch (e) {
 				if (!isCliError(e)) throw e;
-				reportCliError(e, globals.format, ui);
+				reportCliError(e, globals.format, ui, command);
 				return exit(e.exitCode);
 			}
 			s.config = run.config;
@@ -3030,13 +3013,13 @@ function builder(context, options) {
 			return answer(await commandInstance.run(args), globals.format, command);
 		} catch (e) {
 			if (!isCliError(e)) throw e;
-			reportCliError(e, globals.format, commandInstance.ui);
+			reportCliError(e, globals.format, commandInstance.ui, command);
 			return exit(e.exitCode);
 		}
 	}
-	function reportCliError(e, format, ui) {
+	function reportCliError(e, format, ui, command) {
 		if (isReportedCliError(e)) return;
-		const { help } = renderHelp(helpLinesOf(e), resolveRef);
+		const { help } = renderHelp(helpLinesOf(e), (r) => resolveRef(r, command));
 		if (output === "axi") {
 			const report = errorOutput({
 				message: e.message,
@@ -3058,12 +3041,14 @@ function builder(context, options) {
 		if (output === "axi") {
 			const verbs = command?.commands?.length ? `valid commands for \`${commandName(command, s.name)}\`: ${command.commands.map(commandSignature).join(", ")}` : void 0;
 			const text = printAnswer(returned, format, {
-				resolve: resolveRef,
+				resolve: (r) => resolveRef(r, command),
 				refs,
 				verbs
 			});
 			if (text !== void 0) context.writeStdout(text);
 		}
+		const code = answerExitCode(returned);
+		if (code !== exitCodes.success) context.exit(code);
 		return answerValue(returned);
 	}
 	function helpModel(command, baseCommand, format) {
@@ -3073,22 +3058,50 @@ function builder(context, options) {
 	function writeHelp(command, baseCommand, format) {
 		context.writeStdout(format === "text" ? `${generateHelpMessage(s.name, command, { signatures: true })}\n` : `${encode(helpModel(command, baseCommand, format), format)}\n`);
 	}
-	function resolveRef(ref) {
-		let command = s.command;
-		for (const word of ref.path.split(" ")) {
-			const next = command.commands?.find((c) => c.name === word || c.alias?.includes(word));
-			if (!next) throw new TypeError(`ref('${ref.path}'): ${s.name} has no command "${ref.path}"`);
-			command = next;
+	function resolveRef(ref, from) {
+		const words = ref.path.split(" ");
+		let found;
+		for (const scope of scopesOf(from)) {
+			const command = walk(scope, words);
+			if (command) {
+				found = {
+					command,
+					scope
+				};
+				break;
+			}
 		}
+		if (!found) throw new TypeError(`ref('${ref.path}'): ${s.name} has no command "${ref.path}"`);
+		const { command, scope } = found;
 		for (const name of Object.keys(ref.options)) {
 			if (command.options?.[name] || s.command.options?.[name]) continue;
 			throw new TypeError(`ref('${ref.path}'): the command has no option "${name}"`);
 		}
 		return [
 			s.name,
+			...pathOf(scope),
 			ref.path,
 			...refArgs(ref)
 		].join(" ");
+	}
+	function scopesOf(from) {
+		const scopes = [];
+		for (let c = from?.parent; c?.parent; c = c.parent) scopes.push(c);
+		scopes.push(s.command);
+		return scopes;
+	}
+	function walk(scope, words) {
+		let command = scope;
+		for (const word of words) {
+			command = command.commands?.find((c) => c.name === word || c.alias?.includes(word));
+			if (!command) return void 0;
+		}
+		return command;
+	}
+	function pathOf(command) {
+		const words = [];
+		for (let c = command; c?.parent; c = c.parent) words.unshift(c.name);
+		return words;
 	}
 	function writeVersion() {
 		context.writeStdout(`${s.version || "not versioned"}\n`);
@@ -3153,8 +3166,7 @@ function adjustCommand(base, command) {
 	if (command.commands) command.commands = command.commands.map((c) => adjustCommand(command, c));
 	return command;
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/drivers/logger.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/drivers/logger.js
 function createBuilderUI(ui) {
 	let pending = true;
 	const entries = [];
@@ -3177,8 +3189,7 @@ function createBuilderUI(ui) {
 		}
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/drivers/stream_ui.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/drivers/stream_ui.js
 /**
 * Which stream each `ui` method writes to, per output mode. Internal: a cli picks a preset
 * with `cli({ output })`, never a table (axi-native RFC section 3.10).
@@ -3254,8 +3265,7 @@ function createStreamUI(sinks, output) {
 function formatLine(args, colors) {
 	return args.map((v) => typeof v === "object" && v !== null ? inspect(v, { colors }) : v).join(" ");
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/drivers/streams.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/drivers/streams.js
 /**
 * The stdout and stderr driver: where every byte the cli writes goes through.
 *
@@ -3308,8 +3318,7 @@ function handleEpipe(stream) {
 		process.exitCode = 0;
 	});
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/drivers/context.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/drivers/context.js
 /** Creates the app context: the built-in ui writing to `streams` as `output` routes it. */
 function context$1(options = {}) {
 	const cwd = process.cwd();
@@ -3332,16 +3341,14 @@ function context$1(options = {}) {
 		ui: createBuilderUI(createStreamUI(sinks, output))
 	};
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/cli.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/cli.js
 function cli(options) {
 	return builder(context$1({
 		streams: options.streams,
 		output: options.output
 	}), options);
 }
-//#endregion
-//#region ../../node_modules/.pnpm/clibuilder@12.2.0_js-yaml@4.3.2/node_modules/clibuilder/esm/axi/home.js
+// ../../node_modules/.pnpm/clibuilder@12.4.1_js-yaml@4.3.3/node_modules/clibuilder/esm/axi/home.js
 /** Shortens a path under the home directory to `~/...`: fewer tokens, and no user name in the output. */
 function collapseHome(path, home = homedir()) {
 	const rest = path.slice(home.length);
@@ -3365,11 +3372,9 @@ function homeHeader(options) {
 		description: options.description
 	};
 }
-//#endregion
-//#region package.json
+// package.json
 var version = "0.13.0";
-//#endregion
-//#region src/exec.ts
+// src/exec.ts
 const nodeExec$1 = (cmd, args) => {
 	try {
 		const out = execFileSync(cmd, args, {
@@ -3396,8 +3401,7 @@ const nodeExec$1 = (cmd, args) => {
 function withReason(exec, message) {
 	return exec.lastError ? `${message} — ${exec.lastError}` : message;
 }
-//#endregion
-//#region src/mux-probe.ts
+// src/mux-probe.ts
 const KNOWN_MUX = [
 	"tmux",
 	"rmux",
@@ -3621,8 +3625,7 @@ function discoverByAncestry(exec, env) {
 		via: "ancestry"
 	};
 }
-//#endregion
-//#region src/jump-history.ts
+// src/jump-history.ts
 /**
 * Where the history lives: `$CYBER_MUX_STATE_DIR/jumps.json`, else `~/.agents/cyber-mux/jumps.json`.
 * A state file of its own, kept apart from any settings file a person edits.
@@ -3854,8 +3857,7 @@ function focusBack(adapter, exec, ctx) {
 		skipped: found.skipped
 	};
 }
-//#endregion
-//#region src/env-fallback.ts
+// src/env-fallback.ts
 /**
 * The launch-line fallbacks — the compensations for what a creating route could not set natively.
 *
@@ -3943,8 +3945,7 @@ function cdPrefixed(cwd, command) {
 	const cd = `cd ${shellQuote(cwd)}`;
 	return command === void 0 ? cd : `${cd} && ${command}`;
 }
-//#endregion
-//#region src/floating.ts
+// src/floating.ts
 /**
 * The floating-pane refusal — the `'pane:float'` placement's answer on a backend that has no
 * floating-pane concept (wezterm, herdr).
@@ -3999,8 +4000,7 @@ function refuseFloatingPane(backend) {
 function canFloatPanes(adapter) {
 	return adapter.canFloatPanes === true;
 }
-//#endregion
-//#region src/focus-on-open.ts
+// src/focus-on-open.ts
 /**
 * Run `open` with the caller's focus put back where it was — the one spelling of the `'restored'`
 * behavior, so the four adapters that need it cannot drift into four subtly different dances.
@@ -4045,8 +4045,7 @@ function soleFocusedPane(rows, focused, id) {
 	const claimants = rows.filter((r) => focused(r) === true);
 	return claimants.length === 1 ? id(claimants[0]) : void 0;
 }
-//#endregion
-//#region src/move.ts
+// src/move.ts
 /**
 * The pane-relocation refusals — `movePane`'s and `breakPane`'s answer on a backend that cannot
 * render them (zellij and otty for both, cmux for the move alone).
@@ -4226,8 +4225,7 @@ async function pollForOutput(adapter, exec, target, opts) {
 function assertPaneLive(adapter, exec, target) {
 	if (!adapter.paneExists(exec, target)) throw new Error(`wait failed: pane ${target.id} no longer exists — the pane is gone, not quiet.`);
 }
-//#endregion
-//#region src/zoom.ts
+// src/zoom.ts
 /**
 * The pane-zoom refusal — `setPaneZoom`'s answer on a backend that cannot render an absolute zoom
 * (cmux, otty).
@@ -4292,8 +4290,7 @@ var PaneZoomUnsupportedError = class extends Error {
 function refusePaneZoom(backend) {
 	throw new PaneZoomUnsupportedError(backend);
 }
-//#endregion
-//#region src/mux.cmux.ts
+// src/mux.cmux.ts
 /**
 * cmux backend — detected via `$CMUX_WORKSPACE_ID`. Drives cmux's CLI through `cmux <verb> …`
 * (https://cmux.com/docs/api), the same synchronous-CLI shape tmux, herdr, wezterm, and zellij
@@ -4995,8 +4992,7 @@ const harnessIds = [
 		format: "txt"
 	}
 ].map(({ extension }) => extension);
-//#endregion
-//#region ../../node_modules/.pnpm/cyber-agentkit@2.27.0_clibuilder@12.2.0_js-yaml@4.3.2_/node_modules/cyber-agentkit/dist/index.js
+// ../../node_modules/.pnpm/cyber-agentkit@2.27.0_clibuilder@12.4.1_js-yaml@4.3.3_/node_modules/cyber-agentkit/dist/index.js
 const claudeUsage = {
 	event: "result",
 	tokens: "usage",
@@ -5555,8 +5551,7 @@ function installedHarnesses({ env = process.env, platform = process.platform } =
 	const grok = found.find((entry) => entry.harness === "grok");
 	return grok === void 0 ? found : found.filter((entry) => entry.harness !== "cursor" || !sameFile(entry.path, grok.path));
 }
-//#endregion
-//#region src/ratio.ts
+// src/ratio.ts
 /**
 * The seam's own precondition on `MuxOpenOptions.ratio`: a fraction STRICTLY between 0 and 1.
 *
@@ -5580,8 +5575,7 @@ function installedHarnesses({ env = process.env, platform = process.platform } =
 function assertRatioInRange(ratio) {
 	if (!Number.isFinite(ratio) || ratio <= 0 || ratio >= 1) throw new Error(`ratio must be strictly between 0 and 1 — got ${ratio}`);
 }
-//#endregion
-//#region src/read-window.ts
+// src/read-window.ts
 /**
 * The READ WINDOW: how much of a pane a capture asks for, and whether rows sat above what came back.
 *
@@ -5636,8 +5630,7 @@ function isReadTruncated(capture, deeper) {
 * CLI parses `--lines` as.
 */
 const FULL_SCROLLBACK_LINES = 1e6;
-//#endregion
-//#region src/region-tree.ts
+// src/region-tree.ts
 const right = (rect) => rect.x + rect.width;
 const bottom = (rect) => rect.y + rect.height;
 const HORIZONTAL = {
@@ -5784,8 +5777,7 @@ function holds(node, paneId) {
 function leaves(node) {
 	return node.type === "pane" ? [node.pane] : [...leaves(node.first), ...leaves(node.second)];
 }
-//#endregion
-//#region src/worktree-path.ts
+// src/worktree-path.ts
 /**
 * The synchronous twin of the library's `normalizeWorktreePath`, for the one caller that cannot await:
 * a multiplexer adapter keying its worktree bindings inside the synchronous `Exec` convention. Both
@@ -5799,8 +5791,7 @@ function normalizeWorktreePathSync(path) {
 		return resolve(path);
 	}
 }
-//#endregion
-//#region src/mux.herdr.ts
+// src/mux.herdr.ts
 /**
 * herdr backend — detected via `$HERDR_ENV`. herdr (https://herdr.dev) is an agent-aware terminal
 * multiplexer that also reports real busy-state (working / idle / blocked / done); this adapter
@@ -6889,8 +6880,7 @@ function listHerdrPanes(exec, probe = installedHarnesses) {
 		};
 	});
 }
-//#endregion
-//#region src/agent-states.ts
+// src/agent-states.ts
 /**
 * The agent-wait STATE-SET refusal — what an `AgentLifecycle` backend answers when it has the native
 * wait but cannot express the state set the caller asked for.
@@ -6954,8 +6944,7 @@ function agentWaitStatesSatisfiable(until, supported) {
 	if (!until || until.length === 0) return true;
 	return until.every((state) => supported.includes(state));
 }
-//#endregion
-//#region src/mux.otty.ts
+// src/mux.otty.ts
 /**
 * otty backend — detected via `$OTTY_PANE_ID`. Drives otty's CLI through `otty pane <verb> …`
 * (https://docs.otty.sh/reference/cli), the same synchronous-CLI shape the other backends use.
@@ -7503,8 +7492,7 @@ const OTTY_KEY_RENAMES = { "C-c": "Ctrl+c" };
 function toOttyKey(key) {
 	return OTTY_KEY_RENAMES[key] ?? key;
 }
-//#endregion
-//#region src/mux.rmux.ts
+// src/mux.rmux.ts
 /**
 * rmux backend — an async Rust reimplementation of the tmux command language (`Helvesec/rmux`),
 * detected via `$RMUX`.
@@ -8189,8 +8177,7 @@ function parsePaneLocation$1(out, id) {
 		windowId
 	};
 }
-//#endregion
-//#region src/mux.tmux.ts
+// src/mux.tmux.ts
 /**
 * The tmux window user option `MuxOpenOptions.workspaceGroup` is stored in. A user option (the
 * `@` prefix) is tmux's own mechanism for a value it stores but never interprets, so tmux carries
@@ -8946,12 +8933,10 @@ function parsePaneLocation(out, id) {
 		windowId
 	};
 }
-//#endregion
-//#region src/new-id.ts
+// src/new-id.ts
 /** The real id source — a v4 UUID. The shell binds this; core takes `NewId` as a parameter. */
 const nodeNewId = () => randomUUID();
-//#endregion
-//#region src/mux.wezterm.ts
+// src/mux.wezterm.ts
 /**
 * WezTerm backend — detected via `$WEZTERM_PANE`. Drives WezTerm's built-in multiplexer through
 * `wezterm cli …` (https://wezterm.org/cli/general.html), the same synchronous-CLI shape tmux and
@@ -9533,8 +9518,7 @@ function getText(exec, target, lines) {
 	if (start != null) args.push("--start-line", String(-start));
 	return exec("wezterm", args) ?? "";
 }
-//#endregion
-//#region src/mux.zellij.ts
+// src/mux.zellij.ts
 /**
 * Zellij backend — detected via `$ZELLIJ`. Drives Zellij's built-in multiplexer through `zellij
 * action …` (https://zellij.dev/documentation/cli-actions), the same synchronous-CLI shape tmux,
@@ -10281,8 +10265,7 @@ function lastLines(text, n) {
 	const lines = text.split("\n");
 	return lines.slice(Math.max(0, lines.length - n)).join("\n");
 }
-//#endregion
-//#region src/backend.ts
+// src/backend.ts
 /**
 * Resolve the raw backend for the multiplexer this process is inside, via the two-mode mux probe
 * (`$CYBER_MUX` fast-path/override, else ancestry discovery from `$$` falling back to the
@@ -10343,8 +10326,7 @@ function callerPane(adapter, env) {
 	const self = currentPane(env);
 	return self && self.mux === adapter.name ? { id: self.pane } : void 0;
 }
-//#endregion
-//#region src/agent.ts
+// src/agent.ts
 /**
 * An agent-lifecycle wait asked of a backend that has no native agent-state primitive (`agent wait` on
 * tmux, rmux, wezterm, zellij or cmux). An absent `agentLifecycle` seam member is a REFUSAL, never a
@@ -10386,8 +10368,7 @@ function deriveAgentWait(adapter, exec, target, opts) {
 	if (!agentLifecycle) throw new AgentLifecycleUnsupportedError(adapter.name);
 	return agentLifecycle.waitForState(exec, target, opts);
 }
-//#endregion
-//#region src/cli-error.ts
+// src/cli-error.ts
 /** The stable code the ambiguity error carries, in every format — what a caller matches on. */
 const AMBIGUOUS_CODE = "ambiguous-pane";
 /**
@@ -10459,8 +10440,7 @@ var MissingPaneError = class extends CliError {
 		this.candidates = candidates;
 	}
 };
-//#endregion
-//#region src/cli-options.ts
+// src/cli-options.ts
 /**
 * `--env KEY=VALUE`, repeatable — the CLI door to the seam's env option, on every verb that opens a
 * pane. One shared option so the split rule and the rejection are defined once and every verb inherits
@@ -10525,8 +10505,7 @@ const LABEL_OPTION = {
 	description: "Name for the opened workspace/tab/pane",
 	type: t.string().optional()
 };
-//#endregion
-//#region src/output.ts
+// src/output.ts
 /**
 * Answers are clibuilder's own (`output: 'axi'`): a command RETURNS its answer, and core prints it once
 * on stdout in the caller's `--format` — TOON for `toon` (`--format agent`), one line for `json`. What
@@ -10588,8 +10567,7 @@ function answer(value, text, help = []) {
 		render: { text }
 	});
 }
-//#endregion
-//#region src/prompt.ts
+// src/prompt.ts
 const realPrompt = () => {
 	const rl = createInterface({
 		input: process.stdin,
@@ -10619,8 +10597,7 @@ const realPrompt = () => {
 		close: () => rl.close()
 	};
 };
-//#endregion
-//#region ../../node_modules/.pnpm/cyber-agentkit@2.27.0_clibuilder@12.2.0_js-yaml@4.3.2_/node_modules/cyber-agentkit/dist/worktrees.js
+// ../../node_modules/.pnpm/cyber-agentkit@2.27.0_clibuilder@12.4.1_js-yaml@4.3.3_/node_modules/cyber-agentkit/dist/worktrees.js
 /**
 * Whether a checkout has uncommitted changes, tracked or untracked, or `undefined` when git could not
 * say. `undefined` is not `false`: a caller deciding whether a worktree is safe to reuse must not read
@@ -11865,8 +11842,7 @@ async function removeWorktree$1(options) {
 	else outcome.status = await removeEntry(exec, primary, entry, options.ignore, force !== false);
 	return outcome;
 }
-//#endregion
-//#region src/worktree-pool.ts
+// src/worktree-pool.ts
 /**
 * Lift cyber-mux's synchronous `Exec` onto the library's async one, so a caller drives both halves
 * (git through the library, the multiplexer through cyber-mux) with the same runner — or the same
@@ -11875,8 +11851,7 @@ async function removeWorktree$1(options) {
 function toHarnessExec(exec) {
 	return async (cmd, args) => exec(cmd, [...args]);
 }
-//#endregion
-//#region src/worktree.ts
+// src/worktree.ts
 /**
 * This module's own refusals and failures — plain cyber-mux prose, never a dependency's raw words.
 * `reportWorktreeFailure` (`cli.ts`) forwards a `WorktreeGitError`'s message onto stdout verbatim
@@ -11937,8 +11912,7 @@ function resolvePrimaryRoot(exec) {
 function assertDistinctFromPrimary(worktreeRoot, primaryRoot) {
 	if (resolve(worktreeRoot) === resolve(primaryRoot)) throw new WorktreeGitError("refusing to run in the primary checkout — spawn a worktree distinct from the primary checkout");
 }
-//#endregion
-//#region src/template-store.ts
+// src/template-store.ts
 const nodeTemplateStore = {
 	list(dir) {
 		try {
@@ -12039,8 +12013,7 @@ function listTemplates(store, dirs) {
 		shadowed: repoNames.has(name)
 	}))];
 }
-//#endregion
-//#region src/template.ts
+// src/template.ts
 const ARRANGES = [
 	"tiled",
 	"even-horizontal",
@@ -12290,8 +12263,7 @@ function collectPanes(node, acc = []) {
 function firstPane(node) {
 	return node.type === "pane" ? node : firstPane(node.first);
 }
-//#endregion
-//#region src/template-capture.ts
+// src/template-capture.ts
 /**
 * Two decimals, and clamped strictly inside `(0, 1)`.
 *
@@ -12460,8 +12432,7 @@ function deriveWorkspaceCapture(adapter, exec, target, opts) {
 	if (!describeWorkspace) throw new CaptureUnsupportedError(adapter.name, "workspace");
 	return captureWorkspaceTemplate(describeWorkspace(exec, target), opts);
 }
-//#endregion
-//#region src/template-edit.ts
+// src/template-edit.ts
 /**
 * A tree's panes in apply order, as references INTO the template.
 *
@@ -12736,8 +12707,7 @@ function toAnswers(slots, inputs, field) {
 	}
 	return answers;
 }
-//#endregion
-//#region src/template-session.ts
+// src/template-session.ts
 /**
 * A walk that threw partway. Carries the manifest of what WAS built, because apply does not roll
 * back: rolling back would mean killing panes, and a kill is not obviously safer than a half-built
@@ -13075,8 +13045,7 @@ function submitCommands(tabs, ctx) {
 		}
 	}
 }
-//#endregion
-//#region src/worktree-session.ts
+// src/worktree-session.ts
 /**
 * Grouping is possible only where the backend binds AND the caller asked for a workspace — herdr's
 * `worktree create` ALWAYS opens a workspace, so it cannot serve a pane or tab placement.
@@ -13313,8 +13282,7 @@ const ACQUIRE_ERROR_PROSE = {
 	"no-base": "cannot resolve a branch to start from — pass --base",
 	contended: "another caller claimed every candidate worktree first — re-run"
 };
-//#endregion
-//#region src/cli.ts
+// src/cli.ts
 const DEFAULT_DEPS = {
 	env: process.env,
 	exec: nodeExec$1,
@@ -15466,5 +15434,4 @@ async function main() {
 		process.exit(1);
 	}
 }
-//#endregion
 export { MUX_DESCRIPTION, MUX_PLUGIN_COMMAND, buildProgram, main, muxCommands, normalizeFormatArgv };
