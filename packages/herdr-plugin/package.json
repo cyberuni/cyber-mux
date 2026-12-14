@@ -1,6 +1,6 @@
 {
 	"name": "cyber-mux-herdr-plugin",
-	"version": "0.13.1",
+	"version": "0.14.0",
 	"private": true,
 	"description": "herdr plugin that runs cyber-mux actions from herdr keys",
 	"license": "MIT",
