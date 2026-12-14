@@ -98,6 +98,10 @@ export default defineConfig({
           ],
         },
         {
+          label: "herdr Plugin",
+          items: [{ label: "The herdr plugin", slug: "plugin/herdr-plugin" }],
+        },
+        {
           label: "Library API",
           items: [
             { label: "Overview", slug: "api" },
