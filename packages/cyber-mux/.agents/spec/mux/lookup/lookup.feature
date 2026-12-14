@@ -264,13 +264,16 @@ Feature: mux lookup — resolving a pane, the focus probe, and the listing conte
 
   # ── The live pane listing reports Grok Build as grok (cyber-mux#321) ──
   # Cursor CLI became Grok Build. herdr names a grok pane grok, but still names an agent or
-  # cursor-agent pane cursor. Once the grok CLI is installed, that binary is Grok Build, so the
-  # listing reports grok and names cursor as the deprecated alias it detected. Without the grok CLI
-  # the pane is still Cursor CLI. The check runs only when a pane reports cursor.
+  # cursor-agent pane cursor. cyber-agentkit's installedHarnesses() decides which one it is: with
+  # grok installed and no separate Cursor cursor-agent (cursor-agent absent, or the same file as grok,
+  # which is Grok's installer alias), the listing reports grok and names cursor as the deprecated
+  # alias it detected. A separate Cursor cursor-agent install, or no grok CLI, keeps the pane cursor.
+  # The check runs at most once per listing, and only when a pane reports cursor.
 
   @id:lookup-listing-harness-grok
   Scenario Outline: a herdr pane running Grok Build lists harness grok when the grok CLI is installed
     Given the grok CLI is installed
+    And no separate Cursor cursor-agent is installed
     And a herdr pane running <command>, which herdr reports as <detected>
     When the live panes are listed
     Then that pane's entry carries harness grok
@@ -285,6 +288,14 @@ Feature: mux lookup — resolving a pane, the focus probe, and the listing conte
   @id:lookup-listing-harness-cursor-without-grok
   Scenario: a herdr cursor-agent pane stays cursor when the grok CLI is not installed
     Given the grok CLI is not installed
+    And a herdr pane running cursor-agent, which herdr reports as cursor
+    When the live panes are listed
+    Then that pane's entry carries harness cursor and no harness alias
+
+  @id:lookup-listing-harness-cursor-separate-install
+  Scenario: a herdr cursor-agent pane stays cursor when Cursor's cursor-agent is a separate install
+    Given the grok CLI is installed
+    And a cursor-agent is installed that is not the same file as grok
     And a herdr pane running cursor-agent, which herdr reports as cursor
     When the live panes are listed
     Then that pane's entry carries harness cursor and no harness alias

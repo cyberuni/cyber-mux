@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Exec } from './exec.ts'
-import { herdrMuxAdapter } from './mux.herdr.ts'
+import { herdrMuxAdapter, type InstalledHarnessesProbe, listHerdrPanes } from './mux.herdr.ts'
 import type { MuxPlacement, MuxSpaceTier } from './mux.ts'
 import { FULL_SCROLLBACK_LINES } from './read-window.ts'
 
@@ -964,18 +964,16 @@ describe('spec:cyber-mux/mux/lookup', () => {
 					],
 				},
 			})
-			/** An exec where `grok --version` answers only when the `grok` CLI is installed. */
-			function grokExec(installed: boolean, calls: string[] = []): Exec {
-				return (cmd, args) => {
-					calls.push(`${cmd} ${args.join(' ')}`)
-					if (cmd === 'herdr' && args[0] === 'pane' && args[1] === 'list') return listOut
-					if (cmd === 'grok' && args[0] === '--version') return installed ? '2.0.15' : null
-					return null
-				}
+			const exec: Exec = (cmd, args) => (cmd === 'herdr' && args[0] === 'pane' && args[1] === 'list' ? listOut : null)
+			/** A stand-in for cyber-agentkit's `installedHarnesses()`, so no test scans the real PATH. */
+			function installed(...harnesses: string[]): InstalledHarnessesProbe {
+				return () => harnesses.map((harness) => ({ harness }))
 			}
 
 			it('lookup-listing-harness-grok', () => {
-				const panes = herdrMuxAdapter.listPanes(grokExec(true))
+				// cyber-agentkit drops a `cursor-agent` that is the same file as `grok` (E-GROK-N1), so a
+				// `grok`-only answer covers both the alias install and no `cursor-agent` at all.
+				const panes = listHerdrPanes(exec, installed('claude', 'grok'))
 				expect(panes.slice(0, 2).map((p) => [p.harness, p.harnessAlias])).toEqual([
 					['grok', undefined],
 					['grok', 'cursor'],
@@ -983,7 +981,7 @@ describe('spec:cyber-mux/mux/lookup', () => {
 			})
 
 			it('lookup-listing-harness-others-unchanged', () => {
-				const panes = herdrMuxAdapter.listPanes(grokExec(true))
+				const panes = listHerdrPanes(exec, installed('grok'))
 				expect(panes.slice(2)).toEqual([
 					{ id: 'w3:p3', mux: 'herdr', harness: 'claude', cwd: undefined, floating: false },
 					{ id: 'w3:p4', mux: 'herdr', harness: 'codex', cwd: undefined, floating: false },
@@ -991,23 +989,29 @@ describe('spec:cyber-mux/mux/lookup', () => {
 			})
 
 			it('lookup-listing-harness-cursor-without-grok', () => {
-				const panes = herdrMuxAdapter.listPanes(grokExec(false))
+				const panes = listHerdrPanes(exec, installed('claude', 'cursor'))
 				expect(panes[1]?.harness).toBe('cursor')
 				expect(panes[1]).not.toHaveProperty('harnessAlias')
+				expect(listHerdrPanes(exec, installed())[1]?.harness).toBe('cursor')
 			})
 
-			it('probes for the grok CLI once per listing, and only when a pane reports cursor', () => {
-				const calls: string[] = []
-				herdrMuxAdapter.listPanes(grokExec(true, calls))
-				expect(calls.filter((c) => c.startsWith('grok '))).toEqual(['grok --version'])
+			it('lookup-listing-harness-cursor-separate-install', () => {
+				const panes = listHerdrPanes(exec, installed('grok', 'cursor'))
+				expect(panes.slice(0, 2).map((p) => [p.harness, p.harnessAlias])).toEqual([
+					['grok', undefined],
+					['cursor', undefined],
+				])
+			})
 
-				const noCursor: string[] = []
+			it('probes installed harnesses once per listing, and only when a pane reports cursor', () => {
+				const probe = vi.fn(installed('grok'))
+				listHerdrPanes(exec, probe)
+				expect(probe).toHaveBeenCalledTimes(1)
+
+				const noCursor = vi.fn(installed('grok'))
 				const claudeOnly = JSON.stringify({ result: { panes: [{ pane_id: 'w3:p1', agent: 'claude' }] } })
-				herdrMuxAdapter.listPanes((cmd, args) => {
-					noCursor.push(cmd)
-					return cmd === 'herdr' && args[1] === 'list' ? claudeOnly : null
-				})
-				expect(noCursor).toEqual(['herdr'])
+				listHerdrPanes((cmd, args) => (cmd === 'herdr' && args[1] === 'list' ? claudeOnly : null), noCursor)
+				expect(noCursor).not.toHaveBeenCalled()
 			})
 		})
 
