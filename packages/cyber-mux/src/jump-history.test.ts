@@ -11,6 +11,7 @@ import {
 	type JumpStore,
 	jumpStatePath,
 	nodeJumpStore,
+	recordOnly,
 	withJumpHistory,
 } from './jump-history.ts'
 import { tmuxMuxAdapter } from './mux.tmux.ts'
@@ -55,11 +56,30 @@ function world(...panes: string[]) {
 		store,
 		now: () => ++clock,
 	})
+	const w_back = (from: string) => focusBack(adapter, exec, ctx(from))
 	return {
 		store,
 		views,
 		jump(from: string, to: string) {
 			focusAndRecord(adapter, exec, { id: to }, ctx(from))
+		},
+		/** Run `hook` at the moment the backend focus happens, i.e. before focus writes its own link. */
+		race(hook: () => void, from: string, to: string, isBack = false) {
+			const real = adapter.focus
+			adapter.focus = (e: Exec, t: { id: string }) => {
+				real(e, t)
+				hook()
+			}
+			try {
+				if (isBack) w_back(from)
+				else this.jump(from, to)
+			} finally {
+				adapter.focus = real
+			}
+		},
+		/** What a recorder outside any pane does when it sees the view move `from` → `to`. */
+		observe(from: string, to: string) {
+			recordOnly('tmux', { id: to }, from, ctx(from))
 		},
 		back(from: string): string {
 			return focusBack(adapter, exec, ctx(from)).to
@@ -172,10 +192,63 @@ describe('jump history: focus records target ← source, focus --back follows it
 		const w = world('Z', 'A', 'B')
 		w.jump('Z', 'A')
 		w.jump('A', 'B')
-		const before = w.store.contents
+		const links = () => JSON.parse(w.store.contents!).servers[0].links
+		const before = links()
 		expect(w.back('B')).toBe('A')
-		expect(w.store.contents).toBe(before)
+		expect(links()).toEqual(before)
 		expect(w.back('A')).toBe('Z')
+	})
+
+	it('record-only: observed moves record links and move no focus; back follows them', () => {
+		const w = world('A', 'B')
+		w.observe('A', 'B')
+		expect(w.views).toEqual([])
+		expect(w.back('B')).toBe('A')
+	})
+
+	it("record-only: the echo of back's own move is swallowed once, so a second back goes to the origin", () => {
+		const w = world('Z', 'A', 'B')
+		w.observe('Z', 'A')
+		w.observe('A', 'B')
+		expect(w.back('B')).toBe('A')
+		w.observe('B', 'A') // the recorder sees back's move
+		expect(w.back('A')).toBe('Z')
+	})
+
+	it('record-only: the echo of a plain focus is swallowed, leaving one link', () => {
+		const w = world('A', 'B')
+		w.jump('A', 'B')
+		w.observe('A', 'B')
+		const links = JSON.parse(w.store.contents!).servers[0].links
+		expect(Object.keys(links)).toEqual(['B'])
+		expect(links.B.from).toBe('A')
+	})
+
+	it('record-only arriving before the focus has recorded: the move is still recorded once', () => {
+		const w = world('A', 'B')
+		w.race(() => w.observe('A', 'B'), 'A', 'B')
+		const links = JSON.parse(w.store.contents!).servers[0].links
+		expect(Object.keys(links)).toEqual(['B'])
+		expect(links.B.from).toBe('A')
+		expect(w.back('B')).toBe('A')
+	})
+
+	it('record-only arriving before back finishes records nothing', () => {
+		const w = world('Z', 'A', 'B')
+		w.jump('Z', 'A')
+		w.jump('A', 'B')
+		w.race(() => w.observe('B', 'A'), 'B', 'A', true)
+		expect(w.back('A')).toBe('Z')
+	})
+
+	it('record-only: a different move drops the marker, and a later same-shaped move is recorded', () => {
+		const w = world('Z', 'A', 'B')
+		w.observe('Z', 'A')
+		w.observe('A', 'B')
+		expect(w.back('B')).toBe('A')
+		w.observe('A', 'Z') // not back's move: recorded, marker dropped
+		w.observe('B', 'A') // a real B→A move now records
+		expect(w.back('A')).toBe('B')
 	})
 
 	it('S9: back into a pane with no origin of its own fails rather than returning to B', () => {
@@ -229,7 +302,7 @@ describe('jump history: focus records target ← source, focus --back follows it
 	it('a failed focus records nothing', () => {
 		const w = world('A')
 		expect(() => w.jump('A', 'gone')).toThrow()
-		expect(w.store.contents).toBeNull()
+		expect(JSON.parse(w.store.contents!).servers).toEqual([])
 	})
 
 	it('reads an unreadable or foreign history file as empty instead of failing', () => {

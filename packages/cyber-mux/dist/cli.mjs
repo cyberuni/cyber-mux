@@ -3743,6 +3743,53 @@ function recordJump(muxName, target, ctx) {
 	};
 	save(ctx.store, file);
 }
+/**
+* Record target ← `from` without moving focus, for a recorder that sees a move it did not make.
+* `from` defaults to the caller's pane; nothing is recorded when there is none, or it is the target.
+* A call for the move a back just made consumes the back's marker and records nothing, so back keeps
+* its meaning; any other call drops the marker, because that move was not the one back made.
+*/
+function recordOnly(muxName, target, from, ctx) {
+	let source = from;
+	if (source == null) {
+		const self = currentPane(ctx.env);
+		if (!self || self.mux !== muxName) return;
+		source = self.pane;
+	}
+	const file = load(ctx.store);
+	const history = historyOf(file, jumpServer(muxName, ctx.env));
+	const marker = history.back;
+	if (marker != null) {
+		history.back = void 0;
+		if (marker.from === source && marker.to === target.id) {
+			save(ctx.store, file);
+			return;
+		}
+	}
+	if (source !== target.id) history.links[target.id] = {
+		from: source,
+		at: (ctx.now ?? Date.now)()
+	};
+	save(ctx.store, file);
+}
+/**
+* Set (or clear) the one-shot marker for a move about to be made. It is written BEFORE the backend
+* focus, because a focus-change hook can fire the moment the view moves: with the marker already in
+* place, the hook's `recordOnly` finds it whether it runs before or after this process writes its own
+* link, so the move is recorded once. Best-effort; returns whether the marker was written.
+*/
+function markMove(muxName, marker, ctx) {
+	try {
+		const file = load(ctx.store);
+		const history = historyOf(file, jumpServer(muxName, ctx.env));
+		history.back = marker;
+		if (marker == null && Object.keys(history.links).length === 0) file.servers = file.servers.filter((x) => x !== history);
+		save(ctx.store, file);
+		return true;
+	} catch {
+		return false;
+	}
+}
 /** Each wrapped adapter's unwrapped original, so a focus can run without being recorded (back). */
 const unwrapped = /* @__PURE__ */ new WeakMap();
 /** The adapter's focus without the recording `withJumpHistory` adds. */
@@ -3754,7 +3801,18 @@ function rawFocus(adapter) {
 * write never fails the focus: the view already moved, and reporting failure would be false.
 */
 function focusAndRecord(adapter, exec, target, ctx) {
-	rawFocus(adapter)(exec, target);
+	const self = currentPane(ctx.env);
+	const marker = self && self.mux === adapter.name && self.pane !== target.id ? {
+		from: self.pane,
+		to: target.id
+	} : void 0;
+	const marked = marker != null && markMove(adapter.name, marker, ctx);
+	try {
+		rawFocus(adapter)(exec, target);
+	} catch (err) {
+		if (marked) markMove(adapter.name, void 0, ctx);
+		throw err;
+	}
 	try {
 		recordJump(adapter.name, target, ctx);
 	} catch {}
@@ -3843,14 +3901,23 @@ function focusBack(adapter, exec, ctx) {
 		}
 		history.links = pruned;
 	}
-	if (Object.keys(history.links).length === 0) file.servers = file.servers.filter((s) => s !== history);
+	if (Object.keys(history.links).length === 0 && history.back == null) file.servers = file.servers.filter((s) => s !== history);
 	if (JSON.stringify(file) !== before) save(ctx.store, file);
 	if (!hasLink) {
 		const latest = Object.values(history.links).filter((link) => isLive(link.from)).sort((a, b) => b.at - a.at)[0];
 		throw new JumpBackError("no-jump", `no jump into ${from}`, from, latest?.from);
 	}
 	if (found.to == null) throw new JumpBackError("chain-gone", `every pane back from ${from} is gone`, from);
-	rawFocus(adapter)(exec, { id: found.to });
+	const marked = markMove(adapter.name, {
+		from,
+		to: found.to
+	}, ctx);
+	try {
+		rawFocus(adapter)(exec, { id: found.to });
+	} catch (err) {
+		if (marked) markMove(adapter.name, void 0, ctx);
+		throw err;
+	}
 	return {
 		from,
 		to: found.to,
@@ -14635,25 +14702,58 @@ function invalidWaitTimeout(timeout) {
 function focusCommand(deps) {
 	return muxCommand({
 		name: "focus",
-		examples: [{
-			command: "cyber-mux focus %3",
-			description: "Beam the attached client to pane %3"
-		}, {
-			command: "cyber-mux focus --back",
-			description: "Return to the pane this one was jumped into from"
-		}],
+		examples: [
+			{
+				command: "cyber-mux focus %3",
+				description: "Beam the attached client to pane %3"
+			},
+			{
+				command: "cyber-mux focus --back",
+				description: "Return to the pane this one was jumped into from"
+			},
+			{
+				command: "cyber-mux focus %3 --record-only --from %1",
+				description: "Record that %3 was entered from %1 without moving focus"
+			}
+		],
 		description: "Beam the attached client to a pane, or back to where it came from",
 		arguments: [{
 			name: "pane",
 			description: "Target pane id",
 			type: t.string().optional()
 		}],
-		options: { back: { description: "Return to the pane the pane this runs in was jumped into from" } },
-		run({ pane, back }) {
+		options: {
+			back: { description: "Return to the pane the pane this runs in was jumped into from" },
+			"record-only": { description: "Record the jump into the pane in the jump history and move nothing (for a focus-change hook)" },
+			from: {
+				description: "With --record-only: the pane the jump came from (default: the pane this runs in)",
+				type: t.string().optional()
+			}
+		},
+		run({ pane, back, "record-only": recordOnlyFlag, from }) {
 			const jumps = {
 				env: deps.env,
 				store: deps.jumps
 			};
+			if (from != null && !recordOnlyFlag) throw new CliError({
+				code: "conflicting-options",
+				message: "--from needs --record-only",
+				help: "record a jump without moving: cyber-mux focus <pane> --record-only --from <pane>",
+				exitCode: exitCodes.usage
+			});
+			if (recordOnlyFlag && back) throw new CliError({
+				code: "conflicting-options",
+				message: "focus --record-only cannot be combined with --back: back moves focus",
+				help: "record a jump without moving: cyber-mux focus <pane> --record-only --from <pane>",
+				exitCode: exitCodes.usage
+			});
+			if (recordOnlyFlag) {
+				paneVerb(pane, () => {
+					const a = adapter(deps);
+					recordOnly(a.name, resolveTarget(deps, a, pane), from, jumps);
+				});
+				return;
+			}
 			if (back) {
 				if (pane != null) throw new CliError({
 					code: "conflicting-options",

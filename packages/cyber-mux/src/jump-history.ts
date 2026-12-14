@@ -20,6 +20,12 @@ import { currentPane } from './mux-probe.ts'
  * is when a person types `/jump` or presses a key bound to `focus --back`. A focus called from no pane
  * of the same multiplexer records nothing: there is no source to return to.
  *
+ * A recorder outside the pane (a herdr hook seeing focus change) records with `recordOnly`, which
+ * writes target ← `from` and moves nothing. Every move cyber-mux makes (focus and back) is also seen
+ * by that recorder, so each leaves a one-shot marker naming its move, written before the backend
+ * focus: the recorded echo of exactly that move consumes the marker and records nothing. A focus
+ * thus records once and back records nothing, whichever of the two writes lands first (cyber-mux#334).
+ *
  * Links are keyed by backend, server instance, and pane id. The server instance comes from the env
  * the backend sets in every pane (`jumpServer`), so recording costs no extra multiplexer call.
  */
@@ -107,8 +113,15 @@ interface JumpLink {
 	at: number
 }
 
+/** The move a back made, waiting for its recorded echo to be swallowed (one-shot). */
+interface BackMarker {
+	from: string
+	to: string
+}
+
 interface ServerHistory extends JumpServer {
 	links: Record<string, JumpLink>
+	back?: BackMarker | undefined
 }
 
 interface JumpFile {
@@ -169,6 +182,53 @@ export function recordJump(muxName: string, target: MuxTarget, ctx: JumpContext)
 	save(ctx.store, file)
 }
 
+/**
+ * Record target ← `from` without moving focus, for a recorder that sees a move it did not make.
+ * `from` defaults to the caller's pane; nothing is recorded when there is none, or it is the target.
+ * A call for the move a back just made consumes the back's marker and records nothing, so back keeps
+ * its meaning; any other call drops the marker, because that move was not the one back made.
+ */
+export function recordOnly(muxName: string, target: MuxTarget, from: string | undefined, ctx: JumpContext): void {
+	let source = from
+	if (source == null) {
+		const self = currentPane(ctx.env)
+		if (!self || self.mux !== muxName) return
+		source = self.pane
+	}
+	const file = load(ctx.store)
+	const history = historyOf(file, jumpServer(muxName, ctx.env))
+	const marker = history.back
+	if (marker != null) {
+		history.back = undefined
+		if (marker.from === source && marker.to === target.id) {
+			save(ctx.store, file)
+			return
+		}
+	}
+	if (source !== target.id) history.links[target.id] = { from: source, at: (ctx.now ?? Date.now)() }
+	save(ctx.store, file)
+}
+
+/**
+ * Set (or clear) the one-shot marker for a move about to be made. It is written BEFORE the backend
+ * focus, because a focus-change hook can fire the moment the view moves: with the marker already in
+ * place, the hook's `recordOnly` finds it whether it runs before or after this process writes its own
+ * link, so the move is recorded once. Best-effort; returns whether the marker was written.
+ */
+function markMove(muxName: string, marker: BackMarker | undefined, ctx: JumpContext): boolean {
+	try {
+		const file = load(ctx.store)
+		const history = historyOf(file, jumpServer(muxName, ctx.env))
+		history.back = marker
+		if (marker == null && Object.keys(history.links).length === 0)
+			file.servers = file.servers.filter((x) => x !== history)
+		save(ctx.store, file)
+		return true
+	} catch {
+		return false
+	}
+}
+
 /** Each wrapped adapter's unwrapped original, so a focus can run without being recorded (back). */
 const unwrapped = new WeakMap<MuxAdapter, MuxAdapter>()
 
@@ -182,7 +242,16 @@ function rawFocus(adapter: MuxAdapter): MuxAdapter['focus'] {
  * write never fails the focus: the view already moved, and reporting failure would be false.
  */
 export function focusAndRecord(adapter: MuxAdapter, exec: Exec, target: MuxTarget, ctx: JumpContext): void {
-	rawFocus(adapter)(exec, target)
+	const self = currentPane(ctx.env)
+	const marker =
+		self && self.mux === adapter.name && self.pane !== target.id ? { from: self.pane, to: target.id } : undefined
+	const marked = marker != null && markMove(adapter.name, marker, ctx)
+	try {
+		rawFocus(adapter)(exec, target)
+	} catch (err) {
+		if (marked) markMove(adapter.name, undefined, ctx)
+		throw err
+	}
 	try {
 		recordJump(adapter.name, target, ctx)
 	} catch {
@@ -292,7 +361,8 @@ export function focusBack(adapter: MuxAdapter, exec: Exec, ctx: JumpContext): Fo
 		}
 		history.links = pruned
 	}
-	if (Object.keys(history.links).length === 0) file.servers = file.servers.filter((s) => s !== history)
+	if (Object.keys(history.links).length === 0 && history.back == null)
+		file.servers = file.servers.filter((s) => s !== history)
 	if (JSON.stringify(file) !== before) save(ctx.store, file)
 
 	if (!hasLink) {
@@ -304,6 +374,13 @@ export function focusBack(adapter: MuxAdapter, exec: Exec, ctx: JumpContext): Fo
 	if (found.to == null) {
 		throw new JumpBackError('chain-gone', `every pane back from ${from} is gone`, from)
 	}
-	rawFocus(adapter)(exec, { id: found.to })
+	// Marker first, so the hook's echo of this move is swallowed in either order (see `markMove`).
+	const marked = markMove(adapter.name, { from, to: found.to }, ctx)
+	try {
+		rawFocus(adapter)(exec, { id: found.to })
+	} catch (err) {
+		if (marked) markMove(adapter.name, undefined, ctx)
+		throw err
+	}
 	return { from, to: found.to, skipped: found.skipped }
 }
