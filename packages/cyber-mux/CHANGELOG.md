@@ -1,5 +1,11 @@
 # cyber-mux
 
+## 0.13.1
+
+### Patch Changes
+
+- 941d57e: Raise the required Node.js version to `^22.12 || >=24`, matching the runtime dependency `cyber-agentkit`.
+
 ## 0.13.0
 
 ### Minor Changes
