@@ -20,7 +20,7 @@ runtime calls skills, or ask in plain words. The agent loads the skill when your
 opening, sending to, reading, waiting on, focusing, listing, or closing a pane, detecting the
 multiplexer, nudging a peer pane, or opening a git worktree in a new pane.
 
-The skill needs Node.js 22 or later and a POSIX shell.
+The skill needs Node.js 22.12 or later on the 22 line, or 24 or later, and a POSIX shell.
 
 ## Argument forms
 

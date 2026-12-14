@@ -27,7 +27,7 @@ For the current version, see npm or the
 
 ## Requirements
 
-- Node.js 22 or later, and a POSIX shell.
+- Node.js 22.12 or later on the 22 line, or 24 or later, and a POSIX shell.
 - A supported multiplexer to drive. See [Multiplexers](/cyber-mux/multiplexers/).
 
 You do not need to install the CLI first. The skill finds `cyber-mux` on your `PATH`, through the
