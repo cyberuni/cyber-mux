@@ -240,6 +240,20 @@ primitive built on top of this feed is its own capability, in [`agent/`](../../a
 | AGT1 herdr feeds `agentStatus` → filled from `agent_status` | a herdr pane whose feed reports `working` | `herdr's live pane listing reports each pane's agentStatus` |
 | AGT2 no feed → `agentStatus` omitted | a pane on each of tmux, wezterm, and zellij | `<backend>'s live pane listing omits agentStatus, because the backend has no agent-state feed` |
 
+### The live pane listing reports Grok Build as `grok` ([cyber-mux#321](https://github.com/cyberuni/cyber-mux/issues/321))
+
+Cursor CLI became Grok Build. herdr names a `grok` pane `grok`, but still names an `agent` or
+`cursor-agent` pane `cursor`. When the `grok` CLI is installed, `listPanes` reports `harness: 'grok'`
+for that pane and `harnessAlias: 'cursor'`, the deprecated name herdr detected. When the `grok` CLI
+is not installed, the pane stays `cursor`. The adapter runs `grok --version` at most once per
+listing, and only when a pane reports `cursor`.
+
+| Edge | Path (Given) | Scenario |
+|---|---|---|
+| GRK1 Grok Build with the `grok` CLI installed → `grok` | a `grok`, `agent`, or `cursor-agent` pane | `a herdr pane running Grok Build lists harness grok when the grok CLI is installed` |
+| GRK2 no `grok` CLI → `cursor` stays | a `cursor-agent` pane | `a herdr cursor-agent pane stays cursor when the grok CLI is not installed` |
+| GRK3 any other harness → unchanged | a `claude` pane and a `codex` pane | `a herdr pane running Claude or Codex keeps its harness` |
+
 ### The live pane listing tells a float from a tiled pane (CR 112)
 
 The read side of `pane:float`. `LivePane.floating` is **required** — every backend can answer, so

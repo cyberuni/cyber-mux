@@ -951,6 +951,66 @@ describe('spec:cyber-mux/mux/lookup', () => {
 			])
 		})
 
+		describe('Grok Build panes (Cursor CLI became Grok Build)', () => {
+			// herdr 0.9.5, measured: a `grok` pane reports `agent: "grok"`, an `agent`/`cursor-agent` pane
+			// reports `agent: "cursor"`.
+			const listOut = JSON.stringify({
+				result: {
+					panes: [
+						{ pane_id: 'w3:p1', agent: 'grok' },
+						{ pane_id: 'w3:p2', agent: 'cursor' },
+						{ pane_id: 'w3:p3', agent: 'claude' },
+						{ pane_id: 'w3:p4', agent: 'codex' },
+					],
+				},
+			})
+			/** An exec where `grok --version` answers only when the `grok` CLI is installed. */
+			function grokExec(installed: boolean, calls: string[] = []): Exec {
+				return (cmd, args) => {
+					calls.push(`${cmd} ${args.join(' ')}`)
+					if (cmd === 'herdr' && args[0] === 'pane' && args[1] === 'list') return listOut
+					if (cmd === 'grok' && args[0] === '--version') return installed ? '2.0.15' : null
+					return null
+				}
+			}
+
+			it('lookup-listing-harness-grok', () => {
+				const panes = herdrMuxAdapter.listPanes(grokExec(true))
+				expect(panes.slice(0, 2).map((p) => [p.harness, p.harnessAlias])).toEqual([
+					['grok', undefined],
+					['grok', 'cursor'],
+				])
+			})
+
+			it('lookup-listing-harness-others-unchanged', () => {
+				const panes = herdrMuxAdapter.listPanes(grokExec(true))
+				expect(panes.slice(2)).toEqual([
+					{ id: 'w3:p3', mux: 'herdr', harness: 'claude', cwd: undefined, floating: false },
+					{ id: 'w3:p4', mux: 'herdr', harness: 'codex', cwd: undefined, floating: false },
+				])
+			})
+
+			it('lookup-listing-harness-cursor-without-grok', () => {
+				const panes = herdrMuxAdapter.listPanes(grokExec(false))
+				expect(panes[1]?.harness).toBe('cursor')
+				expect(panes[1]).not.toHaveProperty('harnessAlias')
+			})
+
+			it('probes for the grok CLI once per listing, and only when a pane reports cursor', () => {
+				const calls: string[] = []
+				herdrMuxAdapter.listPanes(grokExec(true, calls))
+				expect(calls.filter((c) => c.startsWith('grok '))).toEqual(['grok --version'])
+
+				const noCursor: string[] = []
+				const claudeOnly = JSON.stringify({ result: { panes: [{ pane_id: 'w3:p1', agent: 'claude' }] } })
+				herdrMuxAdapter.listPanes((cmd, args) => {
+					noCursor.push(cmd)
+					return cmd === 'herdr' && args[1] === 'list' ? claudeOnly : null
+				})
+				expect(noCursor).toEqual(['herdr'])
+			})
+		})
+
 		// No matching scenario in lookup.feature — left as an extra.
 		it("listPanes() drops entries herdr reports with no pane_id, but keeps a bare '' agent as no harness", () => {
 			const listOut = JSON.stringify({

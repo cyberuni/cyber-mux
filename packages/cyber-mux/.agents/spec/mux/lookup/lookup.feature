@@ -262,6 +262,40 @@ Feature: mux lookup — resolving a pane, the focus probe, and the listing conte
       | wezterm |
       | zellij  |
 
+  # ── The live pane listing reports Grok Build as grok (cyber-mux#321) ──
+  # Cursor CLI became Grok Build. herdr names a grok pane grok, but still names an agent or
+  # cursor-agent pane cursor. Once the grok CLI is installed, that binary is Grok Build, so the
+  # listing reports grok and names cursor as the deprecated alias it detected. Without the grok CLI
+  # the pane is still Cursor CLI. The check runs only when a pane reports cursor.
+
+  @id:lookup-listing-harness-grok
+  Scenario Outline: a herdr pane running Grok Build lists harness grok when the grok CLI is installed
+    Given the grok CLI is installed
+    And a herdr pane running <command>, which herdr reports as <detected>
+    When the live panes are listed
+    Then that pane's entry carries harness grok
+    And it carries harness alias <alias>
+
+    Examples:
+      | command      | detected | alias            |
+      | grok         | grok     | absent           |
+      | agent        | cursor   | cursor           |
+      | cursor-agent | cursor   | cursor           |
+
+  @id:lookup-listing-harness-cursor-without-grok
+  Scenario: a herdr cursor-agent pane stays cursor when the grok CLI is not installed
+    Given the grok CLI is not installed
+    And a herdr pane running cursor-agent, which herdr reports as cursor
+    When the live panes are listed
+    Then that pane's entry carries harness cursor and no harness alias
+
+  @id:lookup-listing-harness-others-unchanged
+  Scenario: a herdr pane running Claude or Codex keeps its harness
+    Given the grok CLI is installed
+    And a herdr pane running claude and one running codex
+    When the live panes are listed
+    Then those entries carry harness claude and codex, with no harness alias
+
   # ── The live pane listing tells a float from a tiled pane (CR 112) ──
   # `MuxPlacement`'s pane:float can CREATE a floating pane on the backends that have one; this is the
   # READ side, so a caller can tell what it got back. Unlike agentStatus, the field is REQUIRED and
