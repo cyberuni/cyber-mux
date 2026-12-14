@@ -17,7 +17,7 @@
 		"test": "turbo test",
 		"typecheck": "turbo typecheck",
 		"verify": "turbo verify",
-		"version": "changeset version && universal-plugin plugin version --from-package --root packages/cyber-mux && node scripts/sync-skill-pins.mjs && biome format --write packages/cyber-mux .claude-plugin .cursor-plugin .agents/plugins .github/plugin",
+		"version": "changeset version && pnpm --filter cyber-mux build && universal-plugin plugin version --from-package --root packages/cyber-mux && node scripts/sync-skill-pins.mjs && biome format --write packages/cyber-mux .claude-plugin .cursor-plugin .agents/plugins .github/plugin",
 		"web": "pnpm run --filter=website"
 	},
 	"devDependencies": {
