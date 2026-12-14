@@ -14249,6 +14249,99 @@ function describeSlot(slot, field) {
 	return `${slot.tab === void 0 ? "" : "  "}pane ${slot.index + 1}${context.length ? ` (${context.join(", ")})` : ""} ${field}?`;
 }
 /**
+* Resolve a template by name and build it — the one body `open --template` and `template open` share,
+* so the picker cannot drift from what the flag does. Resolves and validates BEFORE touching a
+* backend, so an unresolvable name opens nothing.
+*/
+function openNamedTemplate(deps, name, opts) {
+	const { template } = resolveTemplate(deps, { name });
+	const a = adapter(deps);
+	try {
+		return manifestAnswer(openTemplate(deps.exec, a, template, {
+			cwd: opts.cwd,
+			at: opts.at ?? "workspace",
+			label: opts.label ?? template.name,
+			dirExists: deps.store.dirExists,
+			newId: nodeNewId,
+			from: callerPane(a, deps.env)
+		}));
+	} catch (err) {
+		return applyFailure(err);
+	}
+}
+/** The picker needs a human: no terminal, or the human left (EOF). Both say to pass a name. */
+function pickerNeedsName(message, exitCode) {
+	return new CliError({
+		code: "not-interactive",
+		message,
+		help: "pass the template name: cyber-mux template open <name> (list them with: cyber-mux template list)",
+		exitCode
+	});
+}
+/**
+* Ask which template to open. Lists the templates a name resolves to (a user template shadowed by a
+* repo one of the same name is not offered — the name would open the repo's), and takes a number or
+* a name. A wrong answer asks again; EOF throws, since continuing would spin against a dead stream.
+*/
+async function pickTemplate(deps, format) {
+	if (!process.stdin.isTTY || format === "json") throw pickerNeedsName("template open without a name asks which one and needs a terminal", exitCodes.usage);
+	const names = listTemplates(deps.store, templateDirs(deps.exec, deps.env)).filter((t) => !t.shadowed).map((t) => t.name);
+	if (names.length === 0) throw new CliError({
+		code: "no-templates",
+		message: "no templates resolvable from here",
+		help: "save one with: cyber-mux template save <name>",
+		exitCode: exitCodes.error
+	});
+	const menu = names.map((n, i) => `  ${i + 1}) ${n}`).join("\n");
+	const prompt = deps.prompt();
+	try {
+		let question = `Templates:\n${menu}\nOpen which (number or name)? `;
+		for (;;) {
+			const line = (await prompt.ask(question))?.trim();
+			if (line === void 0) throw pickerNeedsName("no template chosen — the prompt closed", exitCodes.error);
+			const choice = (/^\d+$/.test(line) ? names[Number(line) - 1] : void 0) ?? names.find((n) => n === line);
+			if (choice) return choice;
+			question = `"${line}" is not one of the templates. Open which (number or name)? `;
+		}
+	} finally {
+		prompt.close();
+	}
+}
+function templateOpenCommand(deps) {
+	return muxCommand({
+		name: "open",
+		examples: [{
+			command: "cyber-mux template open",
+			description: "Pick a template from a list, then open it"
+		}, {
+			command: "cyber-mux template open pool-4",
+			description: "Open pool-4 without asking"
+		}],
+		description: "Open a template; with no name, list the templates and ask which",
+		arguments: [{
+			name: "name",
+			description: "Template name (omit to pick)",
+			type: t.string().optional()
+		}],
+		options: {
+			cwd: {
+				description: "Working directory for the new space",
+				type: t.string().optional(),
+				default: process.cwd()
+			},
+			at: AT_OPTION,
+			label: LABEL_OPTION
+		},
+		async run({ name, cwd = process.cwd(), at, label }) {
+			return openNamedTemplate(deps, name ?? await pickTemplate(deps, this.format), {
+				cwd,
+				at,
+				label
+			});
+		}
+	});
+}
+/**
 * The `template` group manages templates — there is deliberately no `template apply`. Applying is what
 * `open` and `worktree add` already do, told to build N panes instead of one, so it is `--template` on
 * those verbs.
@@ -14266,7 +14359,8 @@ function templateCommand(deps) {
 			templateShowCommand(deps),
 			templateValidateCommand(deps),
 			templateSaveCommand(deps),
-			templateEditCommand(deps)
+			templateEditCommand(deps),
+			templateOpenCommand(deps)
 		]
 	});
 }
@@ -14353,22 +14447,11 @@ function openCommand(deps) {
 				const backend = adapter(deps);
 				if (!canFloatPanes(backend)) throw floatingUnsupported(new FloatingPanesUnsupportedError(backend.name));
 			}
-			if (opts.template) {
-				const { template } = resolveTemplate(deps, { name: opts.template });
-				const a = adapter(deps);
-				try {
-					return manifestAnswer(openTemplate(deps.exec, a, template, {
-						cwd: opts.cwd,
-						at: opts.at ?? "workspace",
-						label: opts.label ?? template.name,
-						dirExists: deps.store.dirExists,
-						newId: nodeNewId,
-						from: callerPane(a, deps.env)
-					}));
-				} catch (err) {
-					return applyFailure(err);
-				}
-			}
+			if (opts.template) return openNamedTemplate(deps, opts.template, {
+				cwd: opts.cwd,
+				at: opts.at,
+				label: opts.label
+			});
 			const a = adapter(deps);
 			const t = a.open(deps.exec, {
 				cwd: opts.cwd,

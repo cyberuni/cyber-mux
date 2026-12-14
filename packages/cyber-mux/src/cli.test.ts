@@ -1703,6 +1703,95 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					await run(program, ['template', 'edit', 'draft', '--interactive'])
 					expect(calls.every((c) => c[0] === 'git')).toBe(true)
 				})
+
+				describe('template open picker', () => {
+					const TWO = { [repo('alpha')]: { ...POOL_4, name: 'alpha' }, [repo('beta')]: { ...POOL_4, name: 'beta' } }
+					const TMUX = { ...XDG, CYBER_MUX: 'tmux' }
+					const opened = (calls: string[][]) => calls.some((c) => c[1] === 'new-window')
+
+					it('lists the templates and opens the one entered by name', async () => {
+						withTty()
+						const calls: string[][] = []
+						const prompt = fakePrompt(['beta'])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open'])
+						expect(prompt.asked[0]?.question).toContain('1) alpha')
+						expect(prompt.asked[0]?.question).toContain('2) beta')
+						expect(opened(calls)).toBe(true)
+						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'beta']))
+						expect(prompt.count).toEqual({ opened: 1, closed: 1 })
+					})
+
+					it('accepts a number', async () => {
+						withTty()
+						const calls: string[][] = []
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec(calls),
+							store: fakeStore(TWO),
+							prompt: fakePrompt(['1']),
+						})
+						await run(program, ['template', 'open'])
+						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'alpha']))
+					})
+
+					it('asks again after an answer that names no template', async () => {
+						withTty()
+						const calls: string[][] = []
+						const prompt = fakePrompt(['nope', '9', 'alpha'])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open'])
+						expect(prompt.asked).toHaveLength(3)
+						expect(prompt.asked[1]?.question).toContain('"nope" is not one of the templates')
+						expect(opened(calls)).toBe(true)
+					})
+
+					it('opens a named template without asking', async () => {
+						const calls: string[][] = []
+						const prompt = fakePrompt([])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open', 'beta', '--label', 'mine'])
+						expect(prompt.count.opened).toBe(0)
+						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'mine']))
+					})
+
+					it('without a terminal, exits non-zero saying to pass a name', async () => {
+						catchExit()
+						setTty(false)
+						const stderr = captureStderr()
+						const calls: string[][] = []
+						const prompt = fakePrompt([])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:2')
+						expect(prompt.count.opened).toBe(0)
+						expect(opened(calls)).toBe(false)
+						expect(stderr.join('') + logs.join('\n')).toContain('pass the template name')
+					})
+
+					it('on EOF, exits non-zero saying to pass a name, and opens nothing', async () => {
+						withTty()
+						catchExit()
+						const stderr = captureStderr()
+						const calls: string[][] = []
+						const prompt = fakePrompt([undefined])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:1')
+						expect(opened(calls)).toBe(false)
+						expect(prompt.count).toEqual({ opened: 1, closed: 1 })
+						expect(stderr.join('') + logs.join('\n')).toContain('pass the template name')
+					})
+
+					it('with no templates, fails rather than asking', async () => {
+						withTty()
+						catchExit()
+						const stderr = captureStderr()
+						const prompt = fakePrompt([])
+						const program = buildProgram({ env: TMUX, exec: repoExec([]), store: fakeStore({}), prompt })
+						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:1')
+						expect(prompt.count.opened).toBe(0)
+						expect(stderr.join('') + logs.join('\n')).toContain('no-templates')
+					})
+				})
 			})
 
 			describe('--template, the exact sibling of --launch', () => {
