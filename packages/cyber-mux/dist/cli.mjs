@@ -6047,6 +6047,11 @@ const herdrMuxAdapter = withJumpHistory({
 		return parseWaitOutput(out);
 	},
 	focus(exec, target) {
+		if (exec(process.execPath, [
+			"-e",
+			HERDR_FOCUS_SCRIPT,
+			target.id
+		]) !== null) return;
 		const { workspaceId, tabId } = parsePaneLocation$2(exec("herdr", [
 			"pane",
 			"get",
@@ -6593,6 +6598,32 @@ function parseWaitOutput(out) {
 		...line != null ? { matchedLine: line } : {}
 	};
 }
+/**
+* One-shot socket client for `pane.focus`, run as `node -e <script> <paneId>`. Resolves the socket the
+* way the herdr CLI does without `--session` (`HERDR_SOCKET_PATH`, then `HERDR_SESSION`, then the
+* default session), sends one request, and exits 0 only on a `result` envelope — an `error` envelope,
+* a refused connection, or silence for 5s exits 1 so `Exec` reports null.
+*/
+const HERDR_FOCUS_SCRIPT = `
+const net = require('node:net'), os = require('node:os'), path = require('node:path')
+const dir = path.join(os.homedir(), '.config', 'herdr')
+const sock = process.env.HERDR_SOCKET_PATH ||
+	(process.env.HERDR_SESSION ? path.join(dir, 'sessions', process.env.HERDR_SESSION, 'herdr.sock') : path.join(dir, 'herdr.sock'))
+const c = net.connect(sock)
+let buf = ''
+const fail = (m) => { process.stderr.write(m + '\\n'); process.exit(1) }
+setTimeout(() => fail('timed out waiting for herdr'), 5000)
+c.on('error', (e) => fail(String(e.message)))
+c.on('connect', () => c.write(JSON.stringify({ id: 'cyber-mux:focus', method: 'pane.focus', params: { pane_id: process.argv[1] } }) + '\\n'))
+c.on('data', (d) => {
+	buf += d
+	const i = buf.indexOf('\\n')
+	if (i < 0) return
+	const r = JSON.parse(buf.slice(0, i))
+	if (r.result) process.exit(0)
+	fail(r.error ? r.error.code + ': ' + r.error.message : 'unexpected response')
+})
+`;
 /**
 * The pane's workspace and tab, or a throw — so `focus` never issues a workspace/tab switch against a
 * pane it couldn't actually resolve.
