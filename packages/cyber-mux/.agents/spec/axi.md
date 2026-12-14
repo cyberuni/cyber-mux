@@ -9,9 +9,9 @@ A **reference artifact**: the shared output contract every `cyber-mux` CLI comma
 agent spends the fewest tokens per interaction. It adopts
 [AXI](https://github.com/kunchenguid/axi) (Agent Experience Interface) — a design framework whose
 principles treat the agent's token budget as a first-class constraint. `cyber-mux` is driven almost
-entirely by AI agents orchestrating panes (open/send/read/focus/close), yet its output today
-(`packages/cyber-mux/src/output.ts`) is human-prose-first with `--format json` as the escape — the
-inverse of what an agent wants. This node states the cross-cutting conventions **once**; each
+entirely by AI agents orchestrating panes (open/send/read/focus/close), yet its output was
+human-prose-first with `--format json` as the escape — the inverse of what an agent wants. It now
+answers in TOON by default (#273). This node states the cross-cutting conventions **once**; each
 behavioral node ([`mux/`](./mux/README.md)) references this contract for its own commands'
 scenarios.
 
@@ -38,8 +38,9 @@ scenarios.
 1. **Token-efficient output (#1)** — a result- or list-shaped command (`list`, `doctor`, `mode`,
    `exists`) emits [TOON](https://toonformat.dev/) by default (~40% fewer tokens than JSON).
    `--format json` stays an explicit escape hatch (the existing structured shape); free-form human
-   prose is never the default for a structured result. `cyber-mux`'s current `--format text|json`
-   (with `agent` reserved but unused) collapses toward TOON default + the `json` escape.
+   prose is never the default for a structured result. `cyber-mux` ships this: the default format is
+   TOON (`--format agent`, or `toon`), `--format json` is the escape, and `--format text` keeps the
+   human fields and tables for a person or a script that reads them bare (#273).
 2. **Minimal default schema (#2)** — a list/result row carries **3–4 fields**, not every field
    (`list` → `pane, label, harness, cwd`; `doctor` → `mux, via, pane, backend`). Full detail is
    reached through `--full`, never dumped by default.
@@ -226,6 +227,11 @@ corruption — but a failed `read` captures nothing, so the bytes and the error 
 
   **What ships today, verified against source rather than asserted:**
 
+  - **TOON is the default format (#1).** `buildProgram` sets clibuilder's `format: 'toon'`, so a bare
+    invocation answers in TOON and `--format text` gives the human form (#273, decision
+    `273-toon-default`). `template edit --interactive` refuses `--format json` but not TOON, because
+    clibuilder does not tell a defaulted format from a typed one.
+
   - **The #6 error surface is built, on clibuilder's own.** Since #266 the CLI runs on clibuilder's
     `output: 'axi'`: every failure is a clibuilder `CliError`, which clibuilder reports on **stdout** as
     one flat object (`error`, `code`, detail fields, `help`), honoring `--format` — and the AXI exit
@@ -247,7 +253,7 @@ corruption — but a failed `read` captures nothing, so the bytes and the error 
     binding the worktree's pane. It now tells the two apart (`WorktreeGitError`, `src/worktree.ts`) and
     translates the latter the same way every other verb's backend failure already was (#42).
 
-  **What still trails the contract:** TOON as the default format (#1) and `--fields` (#2), truncation
+  **What still trails the contract:** `--fields` (#2), truncation
   with a size hint (#3), pre-computed aggregates (#4); any further suggestion sites of #9 as commands
   gain them (the two that ship already sit on stdout under the omit rule); and the home view (#8) with
   the tool identity #10 requires of it.

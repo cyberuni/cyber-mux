@@ -13472,7 +13472,7 @@ function setAnswers(slots, specs, field) {
 * mutation paths meet at exactly one place (`applyEdits`) and cannot drift on validation or writing.
 */
 async function interactiveAnswers(deps, resolved, slots, field, format) {
-	if (!process.stdin.isTTY || format !== "text") throw new CliError({
+	if (!process.stdin.isTTY || format === "json") throw new CliError({
 		code: "not-interactive",
 		message: "template edit --interactive asks questions and needs a terminal",
 		help: "set the values directly instead: cyber-mux template edit <name> --set <pane>=<value>",
@@ -14787,14 +14787,15 @@ function homeCommand(deps) {
 * clibuilder's `axi` output owns the surface: a command returns its answer and core prints it on
 * stdout in the caller's `--format`; a thrown `CliError` and a usage error are reported there too,
 * coded, and exit 1 or 2. A bare group (`cyber-mux send`) is a `missing-command` usage error that
-* lists the group's commands. `text` stays the default format, the one a person reads. */
+* lists the group's commands. `toon` is the default format (AXI #1, #273); `--format text` is the
+* aligned fields and tables a person reads. */
 function buildProgram(cliDeps = DEFAULT_DEPS) {
 	const program = cli({
 		name: "cyber-mux",
 		version,
 		description: DESCRIPTION,
 		output: "axi",
-		format: "text"
+		format: "toon"
 	}).default({
 		...homeCommand(resolveDeps(cliDeps)),
 		commands: muxCommands(cliDeps)

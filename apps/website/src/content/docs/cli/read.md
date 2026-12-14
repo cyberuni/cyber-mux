@@ -35,7 +35,7 @@ silently winning.
 by a `truncated` field and a `help` entry naming `--full` as the fix:
 
 ```
-$ cyber-mux read %3 --lines 20
+$ cyber-mux read %3 --lines 20 --format text
 … the 20 rows …
 truncated  true
 
@@ -43,8 +43,9 @@ help:
   - older rows sit above this capture — run `cyber-mux read %3 --full`
 ```
 
-A complete capture is the pane's raw bytes and nothing else, so `read | grep` is unchanged in the
-ordinary case. That silence is not a guess: the check runs on every read, so no hint means *asked, and
+By default `read` answers in TOON: `pane`, the capture as one escaped `text` string, and
+`truncated`. Pass `--format text` to get the capture as lines. In that form, a complete capture is
+the pane's raw bytes and nothing else, so `read --format text | grep` works in the ordinary case. That silence is not a guess: the check runs on every read, so no hint means *asked, and
 nothing was omitted*. `--format json` spells it either way —
 `{"pane": "%3", "text": "…", "truncated": false}` — and never puts it on stderr, which agents do not
 read.

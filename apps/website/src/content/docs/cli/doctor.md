@@ -15,9 +15,12 @@ cyber-mux doctor
 
 Prints the detected multiplexer, how it was detected (`via`), the current pane id, the resolved
 backend name, and — when a self pane was found — a ready-to-export `CYBER_MUX` / `CYBER_MUX_PANE`
-pair that pins the fast-path and skips detection on the next run:
+pair that pins the fast-path and skips detection on the next run. The pin line is part of the
+`--format text` form only; the default TOON answer carries the `mux`, `via`, `pane`, and `backend`
+fields:
 
 ```
+$ cyber-mux doctor --format text
 multiplexer: tmux
 detected via: env
 pane: %3
@@ -39,7 +42,7 @@ cyber-mux doctor
 
 ```bash
 # Pin the fast-path in your shell profile, skipping detection on every future run
-eval "$(cyber-mux doctor | grep '^  export')"
+eval "$(cyber-mux doctor --format text | grep '^  export')"
 ```
 
 ```bash

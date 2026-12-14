@@ -154,7 +154,7 @@ describe('spec:cyber-mux/cli/worktree', () => {
 		const calls: string[][] = []
 		// env: {} — no backend at all. A bare add must still work; it is a git operation.
 		const program = buildProgram({ env: {}, exec: fakeGitExec(calls) })
-		await run(program, ['worktree', 'add', '--branch', 'my-feature'])
+		await run(program, ['worktree', 'add', '--branch', 'my-feature', '--format', 'text'])
 		expect(calls.every((c) => c.includes('worktree') || c.includes('--git-common-dir'))).toBe(true)
 		// Reports NEITHER a pane nor a workspace — with nothing opened there is nothing to group,
 		// so a workspace line would be claiming a binding that was never made.
@@ -296,7 +296,7 @@ describe('spec:cyber-mux/cli/worktree', () => {
 		].join('\n')
 		const exec = gitListExec(porcelain)
 		const program = buildProgram({ env: {}, exec })
-		await run(program, ['worktree', 'list'])
+		await run(program, ['worktree', 'list', '--format', 'text'])
 		const out = logs.join('\n')
 		expect(out).toContain('main (*)')
 		expect(out).not.toContain('feat/x (*)')
@@ -315,7 +315,7 @@ describe('spec:cyber-mux/cli/worktree', () => {
 		].join('\n')
 		const exec = gitListExec(porcelain)
 		const program = buildProgram({ env: {}, exec })
-		await run(program, ['worktree', 'list'])
+		await run(program, ['worktree', 'list', '--format', 'text'])
 		const out = logs.join('\n')
 		expect(out).toContain('/repo.worktrees/gone (gone)')
 		// The live checkout carries no marker — the cost is paid only by the row that earned it.
@@ -333,7 +333,7 @@ describe('spec:cyber-mux/cli/worktree', () => {
 		const porcelain = [`worktree ${home}/code/app`, 'branch refs/heads/main', ''].join('\n')
 		const exec = gitListExec(porcelain, { commonDir: `${home}/code/app/.git` })
 		const program = buildProgram({ env: {}, exec })
-		await run(program, ['worktree', 'list'])
+		await run(program, ['worktree', 'list', '--format', 'text'])
 		expect(logs.join('\n')).toContain('~/code/app')
 		expect(logs.join('\n')).not.toContain(home)
 
@@ -527,7 +527,7 @@ describe('spec:cyber-mux/cli/worktree', () => {
 				commitIn(slot(2), 'b.txt')
 				addSlot(3, 'feat/dirty')
 				writeFileSync(join(slot(3), 'c.txt'), 'c\n')
-				const out = await human(['worktree', 'list'])
+				const out = await human(['worktree', 'list', '--format', 'text'])
 				expect(out).toContain('feat/landed (removable)')
 				// Unmerged work and a dirty checkout are not disposable, and the primary checkout never is —
 				// `(removable)` and `(*)` are mutually exclusive, so BRANCH never carries two markers.
@@ -556,7 +556,7 @@ describe('spec:cyber-mux/cli/worktree', () => {
 			it('worktree-list-undeterminable-not-removable', async () => {
 				addSlot(1, 'feat/landed')
 				git(repo, 'worktree', 'add', '--detach', slot(2), 'main')
-				const out = await human(['worktree', 'list'])
+				const out = await human(['worktree', 'list', '--format', 'text'])
 				expect(out).toContain('(detached)')
 				expect(out).not.toContain('(detached) (removable)')
 				// The determined row is still marked, so the suppression is the missing signal's alone.
@@ -840,7 +840,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 				env: { TMUX: '/tmp/tmux-1000/default,1,0' },
 				exec: fakeTmuxExec([], { 'new-window': '%20\t@1' }),
 			})
-			await run(program, ['open', '--at', 'workspace'])
+			await run(program, ['open', '--at', 'workspace', '--format', 'text'])
 			const out = logs.join('\n')
 			expect(out).toContain('%20')
 			expect(out).not.toContain('workspace')
@@ -980,7 +980,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 			})
 			const exec = fakeHerdrExec([], { 'pane list': listOut })
 			const program = buildProgram({ env: { CYBER_MUX: 'herdr' }, exec })
-			await run(program, ['list'])
+			await run(program, ['list', '--format', 'text'])
 			const out = logs.join('\n')
 			expect(out).toContain('worker')
 			// One adapter is selected per session, so every row reports the same mux: a column that
@@ -1187,7 +1187,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 				it('template list reports the user template a repo template shadows', async () => {
 					const store = fakeStore({ [repo('pool-4')]: POOL_4, [user('pool-4')]: POOL_4 })
 					const program = buildProgram({ env: XDG, exec: repoExec([]), store })
-					await run(program, ['template', 'list'])
+					await run(program, ['template', 'list', '--format', 'text'])
 					const rows = logs.join('\n').split('\n')
 					expect(rows.some((r) => r.includes('pool-4') && r.includes('repo') && !r.includes('yes'))).toBe(true)
 					expect(rows.some((r) => r.includes('pool-4') && r.includes('user') && r.includes('yes'))).toBe(true)
@@ -1200,7 +1200,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					expect(logs.join('\n')).toContain('"name": "scratch"')
 
 					logs.length = 0
-					await run(buildProgram({ env: XDG, exec: repoExec([]), store }), ['template', 'list'])
+					await run(buildProgram({ env: XDG, exec: repoExec([]), store }), ['template', 'list', '--format', 'text'])
 					expect(logs.join('\n')).toMatch(/scratch\s+user/)
 				})
 
@@ -1294,7 +1294,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 						},
 					})
 					const program = buildProgram({ env: XDG, exec: repoExec([]), store })
-					await expect(run(program, ['template', 'validate', 'bad-pool'])).rejects.toThrow('exit:1')
+					await expect(run(program, ['template', 'validate', 'bad-pool', '--format', 'text'])).rejects.toThrow('exit:1')
 					// Every error, one per line, each naming its own JSON path — the three path lines on stdout,
 					// beside the surface's own `error:`/`help:` framing.
 					const paths = logs
@@ -1403,7 +1403,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					const prompt = fakePrompt(['', ''])
 					const store = fakeStore({ [repo('draft')]: DRAFT })
 					const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt })
-					await run(program, ['template', 'edit', 'draft', '--interactive'])
+					await run(program, ['template', 'edit', 'draft', '--interactive', '--format', 'text'])
 					expect(store.writes).toEqual({})
 					expect(logs.join('\n')).toMatch(/changed\s+0/)
 				})
@@ -1529,7 +1529,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					it('prints every pane with the identifier --set takes', async () => {
 						const store = fakeStore({ [repo('draft')]: DRAFT })
 						const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt([]) })
-						await run(program, ['template', 'edit', 'draft'])
+						await run(program, ['template', 'edit', 'draft', '--format', 'text'])
 						const out = logs.join('\n')
 						expect(out).toContain('PANE')
 						expect(out).toContain('POSITION')
@@ -1587,7 +1587,17 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					it('is repeatable, and applies every one', async () => {
 						const store = fakeStore({ [repo('draft')]: DRAFT })
 						const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt([]) })
-						await run(program, ['template', 'edit', 'draft', '--set', '1=claude', '--set', '2=pnpm dev'])
+						await run(program, [
+							'template',
+							'edit',
+							'draft',
+							'--set',
+							'1=claude',
+							'--set',
+							'2=pnpm dev',
+							'--format',
+							'text',
+						])
 						const written = JSON.parse(store.writes[repo('draft')]!)
 						expect(written.panes[0].command).toBe('claude')
 						expect(written.panes[1].command).toBe('pnpm dev')
@@ -1615,7 +1625,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 						const filled = { name: 'draft', panes: [{ label: 'w1', command: 'claude' }] }
 						const store = fakeStore({ [repo('draft')]: filled })
 						const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt([]) })
-						await run(program, ['template', 'edit', 'draft', '--set', '1=claude'])
+						await run(program, ['template', 'edit', 'draft', '--set', '1=claude', '--format', 'text'])
 						expect(store.writes).toEqual({})
 						expect(logs.join('\n')).toMatch(/changed\s+0/)
 					})
@@ -2358,7 +2368,7 @@ describe('cyber-mux/template — cli-driven library surface', () => {
 				['%0\t0\t0\t119\t50\t/repo\tzeta\tzeta', '%1\t120\t0\t80\t50\t/elsewhere\tzeta\tzeta'].join('\n'),
 			)
 			const program = buildProgram({ env: SAVE_ENV, exec, store })
-			await run(program, ['template', 'save', 'pool-2'])
+			await run(program, ['template', 'save', 'pool-2', '--format', 'text'])
 			expect(stderr.join('')).toContain('/elsewhere')
 			expect(stderr.join('')).toContain('not under the captured root')
 			// Still written, and that pane simply has no dir — the geometry is the verbose part.
@@ -2379,7 +2389,7 @@ describe('cyber-mux/template — cli-driven library surface', () => {
 				['%0\t0\t0\t119\t50\t/repo\tworker\tzeta', '%1\t120\t0\t80\t50\t/repo\tworker\tzeta'].join('\n'),
 			)
 			const program = buildProgram({ env: SAVE_ENV, exec, store })
-			await run(program, ['template', 'save', 'pool-2'])
+			await run(program, ['template', 'save', 'pool-2', '--format', 'text'])
 			const written = JSON.parse(store.writes[repo('pool-2')]!)
 			// BOTH carry it — dropping either would report "no label" where there is one.
 			expect(written.root.first).toEqual({ type: 'pane', label: 'worker' })
@@ -2604,7 +2614,7 @@ describe('spec:cyber-mux/cli/detection', () => {
 
 	it('@id:detection-doctor-reports-pin-hint', async () => {
 		const program = buildProgram({ env: { CYBER_MUX: 'tmux', CYBER_MUX_PANE: '%3' }, exec: noAncestry })
-		await run(program, ['doctor'])
+		await run(program, ['doctor', '--format', 'text'])
 		const out = logs.join('\n')
 		expect(out).toContain('tmux')
 		expect(out).toContain('%3')
@@ -2615,13 +2625,13 @@ describe('spec:cyber-mux/cli/detection', () => {
 	it('@id:detection-mode-reports-backend', async () => {
 		const program = buildProgram({ env: { CYBER_MUX: 'tmux' }, exec: noAncestry })
 		await run(program, ['mode'])
-		expect(logs).toEqual(['tmux'])
+		expect(logs).toEqual(['backend: tmux'])
 	})
 
 	it('@id:detection-mode-none', async () => {
 		const program = buildProgram({ env: { CYBER_MUX: 'none' }, exec: noAncestry })
 		await run(program, ['mode'])
-		expect(logs).toEqual(['none'])
+		expect(logs).toEqual(['backend: none'])
 	})
 })
 
@@ -3230,8 +3240,13 @@ describe('spec:cyber-mux/cli/lookup', () => {
 	})
 
 	it.each([
-		{ world: 'exactly one live pane matches the locator', panes: THREE, stdout: 'live', code: 0 },
-		{ world: 'no live pane matches the locator', panes: [{ id: '%2', label: 'sidebar' }], stdout: 'gone', code: 1 },
+		{ world: 'exactly one live pane matches the locator', panes: THREE, stdout: 'live: true', code: 0 },
+		{
+			world: 'no live pane matches the locator',
+			panes: [{ id: '%2', label: 'sidebar' }],
+			stdout: 'live: false',
+			code: 1,
+		},
 		{ world: 'two or more live panes match the locator', panes: ALL_WORKER, stdout: 'nothing', code: 2 },
 	])('@id:lookup-exists-outcomes-by-exit-code', async ({ panes, stdout, code }) => {
 		const exit = catchExit()
@@ -3250,7 +3265,7 @@ describe('spec:cyber-mux/cli/lookup', () => {
 			expect(logs).not.toContain('live')
 			expect(logs).not.toContain('gone')
 		} else {
-			expect(logs).toEqual([stdout])
+			expect(logs).toEqual(['pane: worker', stdout])
 		}
 	})
 
@@ -3313,7 +3328,7 @@ describe('spec:cyber-mux/cli/lookup', () => {
 	])('@id:lookup-failure-structured-error-per-code', async ({ make, argv, code, exit }) => {
 		const errExit = catchExit()
 		const stderr = captureStderr()
-		await expect(run(make(), argv)).rejects.toThrow(`exit:${exit}`)
+		await expect(run(make(), [...argv, '--format', 'text'])).rejects.toThrow(`exit:${exit}`)
 		const out = logs.join('\n')
 		expect(out).toContain(code)
 		expect(stderr.join('')).toBe('')
@@ -3515,11 +3530,10 @@ describe('spec:cyber-mux/cli/lookup', () => {
 		// AXI #6: stdout is the stream the agent reads, stderr the one it does not — so no format hides
 		// the answer, and none of it is on stderr.
 		const printed = out.join('')
-		expect(printed).toContain('truncated  true')
+		expect(printed).toContain('truncated: true')
 		expect(printed).toContain('run `cyber-mux read %1 --full`')
 		expect(stderr.join('')).toBe('')
-		// The capture itself is untouched, and the hint follows the body (AXI #3's own shape).
-		expect(printed.startsWith('HELLO\ntruncated  true\n')).toBe(true)
+		expect(printed.startsWith('pane: %1\ntext: HELLO\ntruncated: true\n')).toBe(true)
 	})
 
 	it('read leaves a complete capture as raw bytes alone — the hint is for a truncated one', async () => {
@@ -3532,7 +3546,7 @@ describe('spec:cyber-mux/cli/lookup', () => {
 			env: TMUX,
 			exec: paneServer([], [{ id: '%1', cwd: '/repo' }], { 'capture-pane': 'HELLO' }),
 		})
-		await run(program, ['read', '%1'])
+		await run(program, ['read', '%1', '--format', 'text'])
 		// AXI #3's own shape: the hint rides a TRUNCATED body and no other, so `read | grep` is unchanged
 		// for the ordinary case — `lookup-read-writes-raw-bytes` frozen, not bent. Silence is not an
 		// inference: the check is unconditional, so no hint means "asked, nothing omitted", and the json
@@ -3740,7 +3754,7 @@ describe('spec:cyber-mux/cli/lookup', () => {
 			env: TMUX,
 			exec: paneServer([], [{ id: '%1', label: 'my worker', cwd }]),
 		})
-		await run(program, ['list'])
+		await run(program, ['list', '--format', 'text'])
 		const row = logs.find((l) => l.includes('%1'))!
 		expect(row).toContain('my worker')
 		expect(row).toContain(cwd)
@@ -4228,7 +4242,7 @@ describe('spec:cyber-mux/cli/template/capture', () => {
 		const calls: string[][] = []
 		const store = fakeStore({})
 		const program = buildProgram({ env: SAVE_ENV, exec: saveExec(calls), store })
-		await run(program, ['template', 'save', 'pool-3'])
+		await run(program, ['template', 'save', 'pool-3', '--format', 'text'])
 		expect(logs).toEqual([`path  ${repo('pool-3')}`])
 		const written = JSON.parse(store.writes[repo('pool-3')]!)
 		expect(written.name).toBe('pool-3')
@@ -4432,7 +4446,7 @@ describe('spec:cyber-mux/cli/template/capture', () => {
 		const stderr = captureStderr()
 		const store = fakeStore({})
 		const program = buildProgram({ env: HERDR_ENV, exec: herdrWorkspaceExec([], WS_3), store })
-		await run(program, ['template', 'save', 'pool'])
+		await run(program, ['template', 'save', 'pool', '--format', 'text'])
 		expect(logs[0]).toBe(`path  ${repo('pool')}`)
 		const out = logs.join('\n')
 		expect(out).toContain('3 tabs')
@@ -4540,7 +4554,7 @@ describe('spec:cyber-mux/cli/agent', () => {
 		const exit = catchExit()
 		const paneList = '%1\tclaude\t/repo\tworker\tzeta'
 		const program = buildProgram({ env: { CYBER_MUX: 'tmux' }, exec: fakeTmuxExec([], { 'list-panes': paneList }) })
-		await run(program, ['agent', 'status', '%1'])
+		await run(program, ['agent', 'status', '%1', '--format', 'text'])
 		expect(logs.join('\n')).toContain('%1')
 		expect(logs.join('\n')).not.toContain('agentStatus')
 		// Degraded truthfully, not refused — no non-zero exit was taken.
@@ -4669,7 +4683,7 @@ describe('cyber-mux wait — portable wait-for-output', () => {
 		const exec = fakeTmuxExec(calls, { 'capture-pane': 'booting\nserver ready on :8080', 'has-session': '' })
 		const program = buildProgram({ env: { CYBER_MUX: 'tmux' }, exec })
 		// No `exit:` throw — a match leaves the process's own success status alone.
-		await run(program, ['wait', '%3', '--match', 'ready'])
+		await run(program, ['wait', '%3', '--match', 'ready', '--format', 'text'])
 		expect(logs.join('\n')).toContain('matched  true')
 		expect(logs.join('\n')).toContain('server ready on :8080')
 		expect(drives(calls)).toContainEqual(['capture-pane', '-p', '-t', '%3'])

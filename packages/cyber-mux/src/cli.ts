@@ -987,9 +987,11 @@ async function interactiveAnswers(
 	format: cli.Format,
 ): Promise<EditAnswer[]> {
 	// A prompt against a pipe would block forever with nothing on screen to say why — the one failure
-	// mode an agent driving this CLI cannot diagnose or escape. `--format json|agent` is refused for the
-	// same reason even on a tty: a caller asking for machine output has said it is not a human.
-	if (!process.stdin.isTTY || format !== 'text') {
+	// mode an agent driving this CLI cannot diagnose or escape. `--format json` is refused for the same
+	// reason even on a tty: a caller asking for a JSON payload has said it is not a human. TOON is NOT
+	// refused: it is the default format, and clibuilder does not tell a defaulted format from a typed
+	// one, so refusing it would refuse the person who typed `--interactive` at a terminal (#273).
+	if (!process.stdin.isTTY || format === 'json') {
 		throw new CliError({
 			code: 'not-interactive',
 			message: 'template edit --interactive asks questions and needs a terminal',
@@ -2340,14 +2342,15 @@ export interface MuxCli {
  * clibuilder's `axi` output owns the surface: a command returns its answer and core prints it on
  * stdout in the caller's `--format`; a thrown `CliError` and a usage error are reported there too,
  * coded, and exit 1 or 2. A bare group (`cyber-mux send`) is a `missing-command` usage error that
- * lists the group's commands. `text` stays the default format, the one a person reads. */
+ * lists the group's commands. `toon` is the default format (AXI #1, #273); `--format text` is the
+ * aligned fields and tables a person reads. */
 export function buildProgram(cliDeps: CliDeps = DEFAULT_DEPS): MuxCli {
 	const program = cli({
 		name: 'cyber-mux',
 		version: pkg.version,
 		description: DESCRIPTION,
 		output: 'axi',
-		format: 'text',
+		format: 'toon',
 	}).default({ ...homeCommand(resolveDeps(cliDeps)), commands: muxCommands(cliDeps) })
 	return { parse: (argv) => program.parse(normalizeFormatArgv(argv)) }
 }
