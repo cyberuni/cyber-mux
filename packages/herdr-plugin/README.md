@@ -5,9 +5,10 @@ It is private and not published to npm: herdr installs it from GitHub.
 
 ## Actions
 
-| Action       | Runs                   | Effect                                         |
-| ------------ | ---------------------- | ---------------------------------------------- |
-| `focus-back` | `cyber-mux focus --back` | Return to the pane the current pane was jumped into from |
+| Action          | Runs                                        | Effect                                                   |
+| --------------- | ------------------------------------------- | -------------------------------------------------------- |
+| `focus-back`    | `cyber-mux focus --back`                    | Return to the pane the current pane was jumped into from |
+| `template-save` | `cyber-mux template save <name> --from <pane> --to user` | Ask for a name in a popup, then save the layout around the focused pane as a user template |
 
 ## Install
 
@@ -40,11 +41,25 @@ command = "cyber-mux.focus-back"
 description = "cyber-mux: focus back"
 ```
 
-Test it without a key:
+```toml
+[[keys.command]]
+key = "prefix+s"
+type = "plugin_action"
+command = "cyber-mux.template-save"
+description = "cyber-mux: save layout as template"
+```
+
+Test one without a key:
 
 ```bash
 herdr plugin action invoke focus-back --plugin cyber-mux
+herdr plugin action invoke template-save --plugin cyber-mux
 ```
+
+`template-save` opens a popup that asks for a name. Enter saves, and the result stays on screen until
+a key is pressed. An empty name, Esc, or Ctrl-C saves nothing. The template is written to your user
+templates directory (`--to user`), so `cyber-mux template list` shows it from any folder, and
+`cyber-mux template show <name>` describes the layout around the pane that was focused.
 
 ## How it works
 
