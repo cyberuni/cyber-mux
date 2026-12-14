@@ -1,5 +1,5 @@
 // Written by `universal-plugin plugin build` to forward to the cyber-mux CLI of cyber-mux. Edit plugin.json, not this file.
-globalThis.__SKILL_SCRIPT__ = {"package":"cyber-mux","bin":"cyber-mux","version":"0.12.0","entry":"skills/mux/scripts/cyber-mux.mjs","commands":{},"forward":"own"};
+globalThis.__SKILL_SCRIPT__ = {"package":"cyber-mux","bin":"cyber-mux","version":"0.13.0","entry":"skills/mux/scripts/cyber-mux.mjs","commands":{},"forward":"own"};
 import { spawnSync } from 'node:child_process'
 import * as fs from 'node:fs'
 import * as path from 'node:path'
