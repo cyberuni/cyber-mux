@@ -17,3 +17,17 @@ id = "focus-back"
 title = "Focus back to the previous pane"
 contexts = ["workspace"]
 command = ["node", "launcher/launcher.mjs", "focus", "--back"]
+
+[[actions]]
+id = "template-save"
+title = "Save the layout around the focused pane as a template"
+contexts = ["workspace"]
+command = ["node", "launcher/open-popup.mjs", "template-save"]
+
+[[panes]]
+id = "template-save"
+title = "Save layout template"
+placement = "popup"
+width = "60%"
+height = 12
+command = ["node", "launcher/template-save-popup.mjs"]
