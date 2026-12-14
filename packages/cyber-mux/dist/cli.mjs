@@ -6601,12 +6601,12 @@ function parseWaitOutput(out) {
 /**
 * One-shot socket client for `pane.focus`, run as `node -e <script> <paneId>`. Resolves the socket the
 * way the herdr CLI does without `--session` (`HERDR_SOCKET_PATH`, then `HERDR_SESSION`, then the
-* default session), sends one request, and exits 0 only on a `result` envelope — an `error` envelope,
+* default session, under `$XDG_CONFIG_HOME/herdr` or `~/.config/herdr`), sends one request, and exits 0 only on a `result` envelope — an `error` envelope,
 * a refused connection, or silence for 5s exits 1 so `Exec` reports null.
 */
 const HERDR_FOCUS_SCRIPT = `
 const net = require('node:net'), os = require('node:os'), path = require('node:path')
-const dir = path.join(os.homedir(), '.config', 'herdr')
+const dir = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'herdr')
 const sock = process.env.HERDR_SOCKET_PATH ||
 	(process.env.HERDR_SESSION ? path.join(dir, 'sessions', process.env.HERDR_SESSION, 'herdr.sock') : path.join(dir, 'herdr.sock'))
 const c = net.connect(sock)

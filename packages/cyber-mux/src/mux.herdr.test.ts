@@ -898,6 +898,7 @@ describe('spec:cyber-mux/mux/lookup', () => {
 			expect(calls[0]?.cmd).toBe(process.execPath)
 			expect(calls[0]?.args[0]).toBe('-e')
 			expect(calls[0]?.args[1]).toContain("method: 'pane.focus'")
+			expect(calls[0]?.args[1]).toContain('process.env.XDG_CONFIG_HOME')
 			expect(calls[0]?.args[2]).toBe('w3:pB')
 		})
 
