@@ -3772,6 +3772,24 @@ function recordOnly(muxName, target, from, ctx) {
 	};
 	save(ctx.store, file);
 }
+/**
+* Set (or clear) the one-shot marker for a move about to be made. It is written BEFORE the backend
+* focus, because a focus-change hook can fire the moment the view moves: with the marker already in
+* place, the hook's `recordOnly` finds it whether it runs before or after this process writes its own
+* link, so the move is recorded once. Best-effort; returns whether the marker was written.
+*/
+function markMove(muxName, marker, ctx) {
+	try {
+		const file = load(ctx.store);
+		const history = historyOf(file, jumpServer(muxName, ctx.env));
+		history.back = marker;
+		if (marker == null && Object.keys(history.links).length === 0) file.servers = file.servers.filter((x) => x !== history);
+		save(ctx.store, file);
+		return true;
+	} catch {
+		return false;
+	}
+}
 /** Each wrapped adapter's unwrapped original, so a focus can run without being recorded (back). */
 const unwrapped = /* @__PURE__ */ new WeakMap();
 /** The adapter's focus without the recording `withJumpHistory` adds. */
@@ -3783,7 +3801,18 @@ function rawFocus(adapter) {
 * write never fails the focus: the view already moved, and reporting failure would be false.
 */
 function focusAndRecord(adapter, exec, target, ctx) {
-	rawFocus(adapter)(exec, target);
+	const self = currentPane(ctx.env);
+	const marker = self && self.mux === adapter.name && self.pane !== target.id ? {
+		from: self.pane,
+		to: target.id
+	} : void 0;
+	const marked = marker != null && markMove(adapter.name, marker, ctx);
+	try {
+		rawFocus(adapter)(exec, target);
+	} catch (err) {
+		if (marked) markMove(adapter.name, void 0, ctx);
+		throw err;
+	}
 	try {
 		recordJump(adapter.name, target, ctx);
 	} catch {}
@@ -3879,14 +3908,16 @@ function focusBack(adapter, exec, ctx) {
 		throw new JumpBackError("no-jump", `no jump into ${from}`, from, latest?.from);
 	}
 	if (found.to == null) throw new JumpBackError("chain-gone", `every pane back from ${from} is gone`, from);
-	rawFocus(adapter)(exec, { id: found.to });
+	const marked = markMove(adapter.name, {
+		from,
+		to: found.to
+	}, ctx);
 	try {
-		history.back = {
-			from,
-			to: found.to
-		};
-		save(ctx.store, file);
-	} catch {}
+		rawFocus(adapter)(exec, { id: found.to });
+	} catch (err) {
+		if (marked) markMove(adapter.name, void 0, ctx);
+		throw err;
+	}
 	return {
 		from,
 		to: found.to,

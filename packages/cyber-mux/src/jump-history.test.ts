@@ -56,11 +56,26 @@ function world(...panes: string[]) {
 		store,
 		now: () => ++clock,
 	})
+	const w_back = (from: string) => focusBack(adapter, exec, ctx(from))
 	return {
 		store,
 		views,
 		jump(from: string, to: string) {
 			focusAndRecord(adapter, exec, { id: to }, ctx(from))
+		},
+		/** Run `hook` at the moment the backend focus happens, i.e. before focus writes its own link. */
+		race(hook: () => void, from: string, to: string, isBack = false) {
+			const real = adapter.focus
+			adapter.focus = (e: Exec, t: { id: string }) => {
+				real(e, t)
+				hook()
+			}
+			try {
+				if (isBack) w_back(from)
+				else this.jump(from, to)
+			} finally {
+				adapter.focus = real
+			}
 		},
 		/** What a recorder outside any pane does when it sees the view move `from` → `to`. */
 		observe(from: string, to: string) {
@@ -200,6 +215,32 @@ describe('jump history: focus records target ← source, focus --back follows it
 		expect(w.back('A')).toBe('Z')
 	})
 
+	it('record-only: the echo of a plain focus is swallowed, leaving one link', () => {
+		const w = world('A', 'B')
+		w.jump('A', 'B')
+		w.observe('A', 'B')
+		const links = JSON.parse(w.store.contents!).servers[0].links
+		expect(Object.keys(links)).toEqual(['B'])
+		expect(links.B.from).toBe('A')
+	})
+
+	it('record-only arriving before the focus has recorded: the move is still recorded once', () => {
+		const w = world('A', 'B')
+		w.race(() => w.observe('A', 'B'), 'A', 'B')
+		const links = JSON.parse(w.store.contents!).servers[0].links
+		expect(Object.keys(links)).toEqual(['B'])
+		expect(links.B.from).toBe('A')
+		expect(w.back('B')).toBe('A')
+	})
+
+	it('record-only arriving before back finishes records nothing', () => {
+		const w = world('Z', 'A', 'B')
+		w.jump('Z', 'A')
+		w.jump('A', 'B')
+		w.race(() => w.observe('B', 'A'), 'B', 'A', true)
+		expect(w.back('A')).toBe('Z')
+	})
+
 	it('record-only: a different move drops the marker, and a later same-shaped move is recorded', () => {
 		const w = world('Z', 'A', 'B')
 		w.observe('Z', 'A')
@@ -261,7 +302,7 @@ describe('jump history: focus records target ← source, focus --back follows it
 	it('a failed focus records nothing', () => {
 		const w = world('A')
 		expect(() => w.jump('A', 'gone')).toThrow()
-		expect(w.store.contents).toBeNull()
+		expect(JSON.parse(w.store.contents!).servers).toEqual([])
 	})
 
 	it('reads an unreadable or foreign history file as empty instead of failing', () => {
