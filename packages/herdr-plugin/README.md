@@ -54,6 +54,6 @@ herdr plugin action invoke focus-back --plugin cyber-mux
 - It runs the copy the build step installed, else `cyber-mux` on `PATH`, else
   `npx -y cyber-mux@<pinned>`.
 - The pinned version always equals `packages/cyber-mux/package.json`. `launcher/pin.test.mjs` fails
-  `pnpm verify` when the plugin's `package.json`, the manifest `version`, or the manifest build step
+  `pnpm verify` when the plugin's `package.json` `cyberMuxVersion`, the manifest `version`, or the manifest build step
   differ, and `pnpm version` runs `scripts/sync-herdr-plugin-pin.mjs` so the Version Packages PR
   bumps them together.

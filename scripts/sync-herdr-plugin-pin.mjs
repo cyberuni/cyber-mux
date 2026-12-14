@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 // Rewrites the herdr plugin's pin to the cyber-mux package version: the plugin's package.json
-// `version`, the manifest's `version`, and the `cyber-mux@<version>` in its build step. The release
+// `cyberMuxVersion` (never its `version`, which changesets would then treat as a release), the manifest's `version`, and the `cyber-mux@<version>` in its build step. The release
 // `version` script runs this after `changeset version`, so the Version Packages PR bumps all of them
 // together; packages/herdr-plugin/launcher/pin.test.mjs fails when they differ.
 
@@ -18,7 +18,7 @@ function rewrite(file, change) {
 }
 
 rewrite(root('../packages/herdr-plugin/package.json'), (text) =>
-	text.replace(/("version"\s*:\s*)"[^"]*"/, `$1"${version}"`),
+	text.replace(/("cyberMuxVersion"\s*:\s*)"[^"]*"/, `$1"${version}"`),
 )
 rewrite(root('../packages/herdr-plugin/herdr-plugin.toml'), (text) =>
 	text

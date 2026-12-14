@@ -75,7 +75,7 @@ export function resolveRunner({ pluginRoot, pinned, path, exists = isFile }) {
  */
 export function run(argv, env, deps = {}) {
 	const pluginRoot = deps.pluginRoot ?? join(dirname(fileURLToPath(import.meta.url)), '..')
-	const pinned = deps.pinned ?? JSON.parse(readFileSync(join(pluginRoot, 'package.json'), 'utf8')).version
+	const pinned = deps.pinned ?? JSON.parse(readFileSync(join(pluginRoot, 'package.json'), 'utf8')).cyberMuxVersion
 	const stderr = deps.stderr ?? process.stderr
 	const spawn = deps.spawn ?? spawnSync
 
