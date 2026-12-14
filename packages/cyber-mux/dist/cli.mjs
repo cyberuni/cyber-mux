@@ -10669,7 +10669,7 @@ function answer(value, text, help = []) {
 const realPrompt = () => {
 	const rl = createInterface({
 		input: process.stdin,
-		output: process.stdout
+		output: process.stderr
 	});
 	let closed = false;
 	let interrupted = false;
@@ -14078,7 +14078,7 @@ function templateEditCommand(deps) {
 				exitCode: exitCodes.error
 			});
 			if (!opts.interactive && opts.set.length === 0) return slotsAnswer(resolved, slots, opts.field);
-			const answers = opts.interactive ? await interactiveAnswers(deps, resolved, slots, opts.field, this.format) : setAnswers(slots, opts.set, opts.field);
+			const answers = opts.interactive ? await interactiveAnswers(deps, resolved, slots, opts.field) : setAnswers(slots, opts.set, opts.field);
 			const edited = applyEdits(resolved.template, answers);
 			const errors = validateTemplate(edited, resolved.stem);
 			if (errors.length > 0) throw new CliError({
@@ -14180,8 +14180,8 @@ function setAnswers(slots, specs, field) {
 * The guided walk's answers — the interactive mode's whole body, kept out of the action so the two
 * mutation paths meet at exactly one place (`applyEdits`) and cannot drift on validation or writing.
 */
-async function interactiveAnswers(deps, resolved, slots, field, format) {
-	if (!process.stdin.isTTY || format === "json") throw new CliError({
+async function interactiveAnswers(deps, resolved, slots, field) {
+	if (!process.stdin.isTTY) throw new CliError({
 		code: "not-interactive",
 		message: "template edit --interactive asks questions and needs a terminal",
 		help: "set the values directly instead: cyber-mux template edit <name> --set <pane>=<value>",
@@ -14210,8 +14210,8 @@ async function interactiveAnswers(deps, resolved, slots, field, format) {
 async function askSlots(deps, resolved, slots, field) {
 	const tabs = resolved.template.tabs?.length;
 	const scope = tabs ? `${tabs} tabs, ${slots.length} panes` : `${slots.length} panes`;
-	process.stdout.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`);
-	process.stdout.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`);
+	process.stderr.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`);
+	process.stderr.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`);
 	const prompt = deps.prompt();
 	const inputs = [];
 	try {
@@ -14221,7 +14221,7 @@ async function askSlots(deps, resolved, slots, field) {
 				tab = slot.tab;
 				const panes = slots.filter((other) => other.tab === tab).length;
 				const label = slot.tabLabel ? ` "${slot.tabLabel}"` : "";
-				process.stdout.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? "pane" : "panes"})\n`);
+				process.stderr.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? "pane" : "panes"})\n`);
 			}
 			const line = await prompt.ask(`  ${describeSlot(slot, field)} `, slot[field]);
 			if (line === void 0) return void 0;
@@ -14287,7 +14287,7 @@ function pickerNeedsName(message, exitCode) {
 /** A friendly ending: one plain line on stdout in every format (like the edit walk, a human is reading),
 * nothing opened, exit 0 unless the caller sets another. */
 function endedWith(text, exitCode) {
-	process.stdout.write(`${text}\n`);
+	process.stderr.write(`${text}\n`);
 	if (exitCode !== void 0) process.exitCode = exitCode;
 	return { ended: true };
 }
@@ -14301,8 +14301,8 @@ function endedWith(text, exitCode) {
 * (exit 0, and 130 for Ctrl-C when the prompt can tell them apart); no templates ends it with a
 * friendly pointer to `template save`, exit 0.
 */
-async function pickTemplate(deps, format) {
-	if (!process.stdin.isTTY || format === "json") throw pickerNeedsName("template open without a name asks which one and needs a terminal", exitCodes.usage);
+async function pickTemplate(deps) {
+	if (!process.stdin.isTTY) throw pickerNeedsName("template open without a name asks which one and needs a terminal", exitCodes.usage);
 	const entries = listTemplates(deps.store, templateDirs(deps.exec, deps.env));
 	if (entries.length === 0) return endedWith("No templates yet. Save the layout around this pane with: cyber-mux template save <name>");
 	const menu = entries.map((t, i) => `  ${i + 1}) ${t.name}  ${t.source}${t.shadowed ? " (shadowed)" : ""}  ${tildify(t.path)}`).join("\n");
@@ -14352,7 +14352,7 @@ function templateOpenCommand(deps) {
 				label
 			};
 			if (name !== void 0) return openNamedTemplate(deps, { name }, opts);
-			const picked = await pickTemplate(deps, this.format);
+			const picked = await pickTemplate(deps);
 			return "ended" in picked ? void 0 : openNamedTemplate(deps, { file: picked.file }, opts);
 		}
 	});

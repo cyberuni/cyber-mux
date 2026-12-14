@@ -40,7 +40,7 @@ export interface Prompt {
 export type OpenPrompt = () => Prompt
 
 export const realPrompt: OpenPrompt = () => {
-	const rl = createInterface({ input: process.stdin, output: process.stdout })
+	const rl = createInterface({ input: process.stdin, output: process.stderr })
 	// Latched rather than checked per-question: once the stream is gone it stays gone, and a flag read
 	// before each `question` is what keeps a walk from issuing N doomed reads after the first EOF.
 	let closed = false

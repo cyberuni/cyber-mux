@@ -1683,16 +1683,15 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					})
 				})
 
-				it('--interactive refuses --format json even on a tty', async () => {
-					// A caller asking for machine output has said it is not a human.
-					catchExit()
+				it('--interactive with --format json on a tty walks on stderr and prints only JSON on stdout', async () => {
 					withTty()
 					const stderr = captureStderr()
 					const store = fakeStore({ [repo('draft')]: DRAFT })
-					const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt([]) })
-					const argv = ['template', 'edit', 'draft', '--interactive', '--format', 'json']
-					await expect(run(program, argv)).rejects.toThrow('exit:2')
-					expect(stderr.join('') + logs.join('\n')).toContain('not-interactive')
+					const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt(['claude', '']) })
+					await run(program, ['template', 'edit', 'draft', '--interactive', '--dry-run', '--format', 'json'])
+					expect(stderr.join('')).toContain('Enter keeps')
+					expect(logs.join('\n')).not.toContain('Enter keeps')
+					expect(JSON.parse(logs.join('\n')).panes[0]).toEqual({ label: 'w1', command: 'claude' })
 				})
 
 				it('needs no multiplexer — its subject is a FILE', async () => {
@@ -1756,6 +1755,40 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'mine']))
 					})
 
+					it('--format json in a tty picks and puts only the JSON result on stdout; the menu is on stderr', async () => {
+						withTty()
+						const calls: string[][] = []
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec(calls),
+							store: fakeStore(TWO),
+							prompt: fakePrompt(['beta']),
+						})
+						await run(program, ['template', 'open', '--format', 'json'])
+						expect(opened(calls)).toBe(true)
+						expect(JSON.parse(logs.join('\n')).template).toBe('beta')
+						expect(logs.join('\n')).not.toContain('Open which')
+						expect(logs.join('\n')).not.toContain('1) alpha')
+					})
+
+					it('Cancelled. and the empty-library line go to stderr, not stdout', async () => {
+						withTty()
+						const stderr = captureStderr()
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec([]),
+							store: fakeStore(TWO),
+							prompt: fakePrompt([undefined]),
+						})
+						await run(program, ['template', 'open'])
+						expect(stderr.join('')).toContain('Cancelled.')
+						expect(logs.join('\n')).not.toContain('Cancelled.')
+						const empty = buildProgram({ env: TMUX, exec: repoExec([]), store: fakeStore({}), prompt: fakePrompt([]) })
+						await run(empty, ['template', 'open'])
+						expect(stderr.join('')).toContain('No templates yet.')
+						expect(logs.join('\n')).not.toContain('No templates yet.')
+					})
+
 					it('without a terminal, exits non-zero saying to pass a name', async () => {
 						catchExit()
 						setTty(false)
@@ -1771,36 +1804,39 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 
 					it('on Ctrl-D, prints Cancelled. on a fresh line, opens nothing, exits 0', async () => {
 						withTty()
+						const stderr = captureStderr()
 						const calls: string[][] = []
 						const prompt = fakePrompt([undefined])
 						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
 						await run(program, ['template', 'open'])
 						expect(opened(calls)).toBe(false)
 						expect(prompt.count).toEqual({ opened: 1, closed: 1 })
-						expect(logs.join('\n')).toMatch(/^\nCancelled\.$/)
-						expect(logs.join('\n')).not.toContain('error')
+						expect(stderr.join('')).toContain('Cancelled.')
+						expect(stderr.join('')).not.toContain('error')
 					})
 
 					it('on Ctrl-C, prints Cancelled., opens nothing, exits 130', async () => {
 						withTty()
+						const stderr = captureStderr()
 						const calls: string[][] = []
 						const prompt = fakePrompt([undefined], true)
 						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
 						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:130')
 						expect(opened(calls)).toBe(false)
-						expect(logs.join('\n')).toContain('Cancelled.')
-						expect(logs.join('\n')).not.toContain('error')
+						expect(stderr.join('')).toContain('Cancelled.')
+						expect(stderr.join('')).not.toContain('error')
 					})
 
 					it('with no templates, says how to save one, opens nothing, exits 0', async () => {
 						withTty()
+						const stderr = captureStderr()
 						const prompt = fakePrompt([])
 						const calls: string[][] = []
 						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore({}), prompt })
 						await run(program, ['template', 'open'])
 						expect(prompt.count.opened).toBe(0)
 						expect(opened(calls)).toBe(false)
-						expect(logs.join('\n')).toContain(
+						expect(stderr.join('')).toContain(
 							'No templates yet. Save the layout around this pane with: cyber-mux template save <name>',
 						)
 					})

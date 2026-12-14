@@ -869,7 +869,7 @@ function templateEditCommand(deps: Deps): MuxCommand {
 			// out what is there cannot accidentally change anything by doing so.
 			if (!opts.interactive && opts.set.length === 0) return slotsAnswer(resolved, slots, opts.field)
 			const answers = opts.interactive
-				? await interactiveAnswers(deps, resolved, slots, opts.field, this.format)
+				? await interactiveAnswers(deps, resolved, slots, opts.field)
 				: setAnswers(slots, opts.set, opts.field)
 			const edited = applyEdits(resolved.template, answers)
 			// Belt-and-braces, and honestly so: `resolveTemplate` already validated on the way in, and
@@ -985,14 +985,11 @@ async function interactiveAnswers(
 	resolved: ResolvedTemplate & { template: Template },
 	slots: EditSlot[],
 	field: EditField,
-	format: cli.Format,
 ): Promise<EditAnswer[]> {
 	// A prompt against a pipe would block forever with nothing on screen to say why — the one failure
-	// mode an agent driving this CLI cannot diagnose or escape. `--format json` is refused for the same
-	// reason even on a tty: a caller asking for a JSON payload has said it is not a human. TOON is NOT
-	// refused: it is the default format, and clibuilder does not tell a defaulted format from a typed
-	// one, so refusing it would refuse the person who typed `--interactive` at a terminal (#273).
-	if (!process.stdin.isTTY || format === 'json') {
+	// mode an agent driving this CLI cannot diagnose or escape. The conversation is on stderr, so any
+	// `--format` is fine on a tty: stdout still carries exactly the one result document.
+	if (!process.stdin.isTTY) {
 		throw new CliError({
 			code: 'not-interactive',
 			message: 'template edit --interactive asks questions and needs a terminal',
@@ -1033,8 +1030,8 @@ async function askSlots(
 ): Promise<EditInput[] | undefined> {
 	const tabs = resolved.template.tabs?.length
 	const scope = tabs ? `${tabs} tabs, ${slots.length} panes` : `${slots.length} panes`
-	process.stdout.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`)
-	process.stdout.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`)
+	process.stderr.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`)
+	process.stderr.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`)
 	const prompt = deps.prompt()
 	const inputs: EditInput[] = []
 	try {
@@ -1048,7 +1045,7 @@ async function askSlots(
 				// each tab, so "4 panes" here is what the ordinals below actually run to.
 				const panes = slots.filter((other) => other.tab === tab).length
 				const label = slot.tabLabel ? ` "${slot.tabLabel}"` : ''
-				process.stdout.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? 'pane' : 'panes'})\n`)
+				process.stderr.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? 'pane' : 'panes'})\n`)
 			}
 			const line = await prompt.ask(`  ${describeSlot(slot, field)} `, slot[field])
 			if (line === undefined) return undefined
@@ -1129,7 +1126,7 @@ type Picked = { file: string } | { ended: true }
 /** A friendly ending: one plain line on stdout in every format (like the edit walk, a human is reading),
  * nothing opened, exit 0 unless the caller sets another. */
 function endedWith(text: string, exitCode?: number): Picked {
-	process.stdout.write(`${text}\n`)
+	process.stderr.write(`${text}\n`)
 	if (exitCode !== undefined) process.exitCode = exitCode
 	return { ended: true }
 }
@@ -1144,10 +1141,10 @@ function endedWith(text: string, exitCode?: number): Picked {
  * (exit 0, and 130 for Ctrl-C when the prompt can tell them apart); no templates ends it with a
  * friendly pointer to `template save`, exit 0.
  */
-async function pickTemplate(deps: Deps, format: cli.Format): Promise<Picked> {
-	// Same refusals as `template edit --interactive`: a prompt against a pipe blocks forever with
-	// nothing on screen, and `--format json` says the caller is not a human.
-	if (!process.stdin.isTTY || format === 'json') {
+async function pickTemplate(deps: Deps): Promise<Picked> {
+	// A prompt against a pipe blocks forever with nothing on screen. The picker talks on stderr, so
+	// `--format json` in a terminal is fine: stdout carries only the result.
+	if (!process.stdin.isTTY) {
 		throw pickerNeedsName('template open without a name asks which one and needs a terminal', exitCodes.usage)
 	}
 	const entries = listTemplates(deps.store, templateDirs(deps.exec, deps.env))
@@ -1196,7 +1193,7 @@ function templateOpenCommand(deps: Deps): MuxCommand {
 		async run({ name, cwd = process.cwd(), at, label }) {
 			const opts = { cwd, at: at as MuxPlacement | undefined, label }
 			if (name !== undefined) return openNamedTemplate(deps, { name }, opts)
-			const picked = await pickTemplate(deps, this.format)
+			const picked = await pickTemplate(deps)
 			return 'ended' in picked ? undefined : openNamedTemplate(deps, { file: picked.file }, opts)
 		},
 	})
