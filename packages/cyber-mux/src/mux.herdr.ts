@@ -344,13 +344,18 @@ export const herdrMuxAdapter: MuxAdapter = withJumpHistory({
 	},
 
 	focus(exec, target) {
-		// `herdr pane focus` only accepts `--direction` (no by-id form), and a peer's pane can sit in
-		// a different workspace/tab than the attached client — a single pane-level command can't beam
-		// the client there. Resolve the pane's own workspace/tab from the backend first (`pane get`)
-		// and drive the beam in order: workspace focus, then tab focus. A tab's active pane IS the
-		// pane, so landing on the tab lands input focus on it — herdr has no separate by-id pane
-		// focus to reach for. Resolution is attempted BEFORE any switch is issued, so an unresolvable
-		// pane throws instead of a partial or false-success beam.
+		// `herdr pane focus` only accepts `--direction` (no by-id form), but the socket API has
+		// `pane.focus { pane_id }` (herdr 0.9.5, verified against a live server): one request moves the
+		// attached client's workspace, tab AND active pane to the exact target — including a pane that
+		// shares its tab with split siblings, and the tab already showing. It emits a single
+		// `pane.focused` (and only when focus really changes), so a recorder reacting to those events
+		// sees no in-between hops. The CLI wraps no such verb, so the request goes through a one-shot
+		// node client run via `Exec`, keeping the adapter synchronous and mockable.
+		if (exec(process.execPath, ['-e', HERDR_FOCUS_SCRIPT, target.id]) !== null) return
+		// Socket unreachable (older herdr without `pane.focus`, a platform with no unix socket) or the
+		// pane is gone. Fall back to the tab-level beam: it lands on the tab's active pane, not
+		// necessarily the target, but it is what worked before. Resolution is attempted BEFORE any
+		// switch, so an unresolvable pane still throws instead of a partial or false-success beam.
 		const out = exec('herdr', ['pane', 'get', target.id])
 		const { workspaceId, tabId } = parsePaneLocation(out, target.id)
 		exec('herdr', ['workspace', 'focus', workspaceId])
@@ -935,6 +940,33 @@ function parseWaitOutput(out: string): MuxWaitResult {
 	}
 	return { matched: true, output: text ?? '', ...(line != null ? { matchedLine: line } : {}) }
 }
+
+/**
+ * One-shot socket client for `pane.focus`, run as `node -e <script> <paneId>`. Resolves the socket the
+ * way the herdr CLI does without `--session` (`HERDR_SOCKET_PATH`, then `HERDR_SESSION`, then the
+ * default session, under `$XDG_CONFIG_HOME/herdr` or `~/.config/herdr`), sends one request, and exits 0 only on a `result` envelope — an `error` envelope,
+ * a refused connection, or silence for 5s exits 1 so `Exec` reports null.
+ */
+const HERDR_FOCUS_SCRIPT = `
+const net = require('node:net'), os = require('node:os'), path = require('node:path')
+const dir = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'herdr')
+const sock = process.env.HERDR_SOCKET_PATH ||
+	(process.env.HERDR_SESSION ? path.join(dir, 'sessions', process.env.HERDR_SESSION, 'herdr.sock') : path.join(dir, 'herdr.sock'))
+const c = net.connect(sock)
+let buf = ''
+const fail = (m) => { process.stderr.write(m + '\\n'); process.exit(1) }
+setTimeout(() => fail('timed out waiting for herdr'), 5000)
+c.on('error', (e) => fail(String(e.message)))
+c.on('connect', () => c.write(JSON.stringify({ id: 'cyber-mux:focus', method: 'pane.focus', params: { pane_id: process.argv[1] } }) + '\\n'))
+c.on('data', (d) => {
+	buf += d
+	const i = buf.indexOf('\\n')
+	if (i < 0) return
+	const r = JSON.parse(buf.slice(0, i))
+	if (r.result) process.exit(0)
+	fail(r.error ? r.error.code + ': ' + r.error.message : 'unexpected response')
+})
+`
 
 /**
  * The pane's workspace and tab, or a throw — so `focus` never issues a workspace/tab switch against a

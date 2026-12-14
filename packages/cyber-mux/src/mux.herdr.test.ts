@@ -886,25 +886,41 @@ describe('spec:cyber-mux/mux/lookup', () => {
 	describe('herdrMuxAdapter (mocked exec — herdr is not installed in this environment)', () => {
 		// No matching scenario in lookup.feature (which specs the isFocused PROBE, not the focus ACTION)
 		// — left as an extra.
-		it("focus() beams the attached client to the pane's own workspace and tab, in order", () => {
+		it('focus() focuses the exact pane by id with one socket request, so a pane sharing its tab is reached', () => {
+			const calls: { cmd: string; args: string[] }[] = []
+			const exec: Exec = (cmd, args) => {
+				calls.push({ cmd, args })
+				return ''
+			}
+			herdrMuxAdapter.focus(exec, { id: 'w3:pB' })
+			// One call, no workspace/tab hops: herdr emits `pane.focused` only for the real change.
+			expect(calls).toHaveLength(1)
+			expect(calls[0]?.cmd).toBe(process.execPath)
+			expect(calls[0]?.args[0]).toBe('-e')
+			expect(calls[0]?.args[1]).toContain("method: 'pane.focus'")
+			expect(calls[0]?.args[1]).toContain('process.env.XDG_CONFIG_HOME')
+			expect(calls[0]?.args[2]).toBe('w3:pB')
+		})
+
+		it('focus() falls back to the workspace/tab beam when the socket request fails', () => {
 			const calls: string[][] = []
 			const paneGetOut = JSON.stringify({
 				result: { pane: { pane_id: 'w3:pB', workspace_id: 'w7', tab_id: 'w7:t2' } },
 			})
 			const exec = fakeExec(calls, { 'pane get': paneGetOut })
 			herdrMuxAdapter.focus(exec, { id: 'w3:pB' })
-			expect(calls).toEqual([
+			expect(calls.slice(1)).toEqual([
 				['pane', 'get', 'w3:pB'],
 				['workspace', 'focus', 'w7'],
 				['tab', 'focus', 'w7:t2'],
 			])
 		})
 
-		it('focus() throws instead of a false success when the recorded pane no longer resolves, and switches nothing', () => {
+		it('focus() throws instead of a false success when the pane no longer resolves, and switches nothing', () => {
 			const calls: string[][] = []
 			const exec = fakeExec(calls, { 'pane get': null })
 			expect(() => herdrMuxAdapter.focus(exec, { id: 'gone-pane' })).toThrow(/could not be resolved to beam to/)
-			expect(calls).toEqual([['pane', 'get', 'gone-pane']])
+			expect(calls.slice(1)).toEqual([['pane', 'get', 'gone-pane']])
 		})
 
 		// No matching scenario in lookup.feature — left as an extra.
