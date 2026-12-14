@@ -869,7 +869,7 @@ function templateEditCommand(deps: Deps): MuxCommand {
 			// out what is there cannot accidentally change anything by doing so.
 			if (!opts.interactive && opts.set.length === 0) return slotsAnswer(resolved, slots, opts.field)
 			const answers = opts.interactive
-				? await interactiveAnswers(deps, resolved, slots, opts.field, this.format)
+				? await interactiveAnswers(deps, resolved, slots, opts.field)
 				: setAnswers(slots, opts.set, opts.field)
 			const edited = applyEdits(resolved.template, answers)
 			// Belt-and-braces, and honestly so: `resolveTemplate` already validated on the way in, and
@@ -985,14 +985,11 @@ async function interactiveAnswers(
 	resolved: ResolvedTemplate & { template: Template },
 	slots: EditSlot[],
 	field: EditField,
-	format: cli.Format,
 ): Promise<EditAnswer[]> {
 	// A prompt against a pipe would block forever with nothing on screen to say why — the one failure
-	// mode an agent driving this CLI cannot diagnose or escape. `--format json` is refused for the same
-	// reason even on a tty: a caller asking for a JSON payload has said it is not a human. TOON is NOT
-	// refused: it is the default format, and clibuilder does not tell a defaulted format from a typed
-	// one, so refusing it would refuse the person who typed `--interactive` at a terminal (#273).
-	if (!process.stdin.isTTY || format === 'json') {
+	// mode an agent driving this CLI cannot diagnose or escape. The conversation is on stderr, so any
+	// `--format` is fine on a tty: stdout still carries exactly the one result document.
+	if (!process.stdin.isTTY) {
 		throw new CliError({
 			code: 'not-interactive',
 			message: 'template edit --interactive asks questions and needs a terminal',
@@ -1033,8 +1030,8 @@ async function askSlots(
 ): Promise<EditInput[] | undefined> {
 	const tabs = resolved.template.tabs?.length
 	const scope = tabs ? `${tabs} tabs, ${slots.length} panes` : `${slots.length} panes`
-	process.stdout.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`)
-	process.stdout.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`)
+	process.stderr.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`)
+	process.stderr.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`)
 	const prompt = deps.prompt()
 	const inputs: EditInput[] = []
 	try {
@@ -1048,7 +1045,7 @@ async function askSlots(
 				// each tab, so "4 panes" here is what the ordinals below actually run to.
 				const panes = slots.filter((other) => other.tab === tab).length
 				const label = slot.tabLabel ? ` "${slot.tabLabel}"` : ''
-				process.stdout.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? 'pane' : 'panes'})\n`)
+				process.stderr.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? 'pane' : 'panes'})\n`)
 			}
 			const line = await prompt.ask(`  ${describeSlot(slot, field)} `, slot[field])
 			if (line === undefined) return undefined
@@ -1085,6 +1082,161 @@ function describeSlot(slot: EditSlot, field: EditField): string {
 }
 
 /**
+ * Resolve a template by name and build it — the one body `open --template` and `template open` share,
+ * so the picker cannot drift from what the flag does. Resolves and validates BEFORE touching a
+ * backend, so an unresolvable name opens nothing.
+ */
+function openNamedTemplate(
+	deps: Deps,
+	target: { name?: string; file?: string },
+	opts: { cwd: string; at: MuxPlacement | undefined; label: string | undefined },
+): Answer {
+	const { template } = resolveTemplate(deps, target)
+	const a = adapter(deps)
+	try {
+		return manifestAnswer(
+			openTemplate(deps.exec, a, template, {
+				cwd: opts.cwd,
+				// A fresh space is empty by construction, which is why the pool defaults there.
+				at: opts.at ?? 'workspace',
+				label: opts.label ?? template.name,
+				dirExists: deps.store.dirExists,
+				newId: nodeNewId,
+				from: callerPane(a, deps.env),
+			}),
+		)
+	} catch (err) {
+		return applyFailure(err)
+	}
+}
+
+/** The picker needs a human: no terminal. A scripted caller is told to pass a name. */
+function pickerNeedsName(message: string, exitCode: number): CliError {
+	return new CliError({
+		code: 'not-interactive',
+		message,
+		help: 'pass the template name: cyber-mux template open <name> (list them with: cyber-mux template list)',
+		exitCode,
+	})
+}
+
+/** What the picker ended with: a file to open, or a plain-text ending that opens nothing. */
+type Picked = { file: string } | { ended: true }
+
+/** A friendly ending: one plain line on stdout in every format (like the edit walk, a human is reading),
+ * nothing opened, exit 0 unless the caller sets another. */
+function endedWith(text: string, exitCode?: number): Picked {
+	process.stderr.write(`${text}\n`)
+	if (exitCode !== undefined) process.exitCode = exitCode
+	return { ended: true }
+}
+
+/**
+ * The template the picker suggests: the first listed name equal (case-sensitively) to, in order, the
+ * calling pane's label, the git branch, the branch's last `/` segment. Every read is best-effort — a
+ * detached HEAD, no repo, no pane, no backend or an adapter error is just no candidate from that source.
+ */
+function defaultTemplateName(deps: Deps, names: string[]): string | undefined {
+	const candidates: (string | undefined)[] = []
+	candidates.push(
+		attempt(() => {
+			const a = adapter(deps)
+			const self = callerPane(a, deps.env)
+			return self ? a.listPanes(deps.exec).find((p) => p.id === self.id)?.label : undefined
+		}),
+	)
+	const branch = attempt(() => deps.exec('git', ['symbolic-ref', '--short', '-q', 'HEAD'])?.trim() || undefined)
+	candidates.push(branch, branch?.split('/').pop())
+	return candidates.find((c) => c && names.includes(c))
+}
+
+function attempt<T>(read: () => T): T | undefined {
+	try {
+		return read()
+	} catch {
+		return undefined
+	}
+}
+
+/**
+ * Ask which template to open. Lists EVERY listed template, shadowed user ones included, each with its
+ * number, name, source and path, and takes a number, an exact path, or a name (the first listed entry
+ * of that name, repo before user — normal name resolution). The pick is returned as a FILE path so a
+ * shadowed template picked by number or path opens that file, not the repo one with the same name.
+ *
+ * A wrong answer asks again. Ctrl-D and Ctrl-C end it with a plain `Cancelled.` on a fresh line
+ * (exit 0, and 130 for Ctrl-C when the prompt can tell them apart); no templates ends it with a
+ * friendly pointer to `template save`, exit 0.
+ */
+async function pickTemplate(deps: Deps): Promise<Picked> {
+	// A prompt against a pipe blocks forever with nothing on screen. The picker talks on stderr, so
+	// `--format json` in a terminal is fine: stdout carries only the result.
+	if (!process.stdin.isTTY) {
+		throw pickerNeedsName('template open without a name asks which one and needs a terminal', exitCodes.usage)
+	}
+	const entries = listTemplates(deps.store, templateDirs(deps.exec, deps.env))
+	if (entries.length === 0) {
+		return endedWith('No templates yet. Save the layout around this pane with: cyber-mux template save <name>')
+	}
+	const fallback = defaultTemplateName(
+		deps,
+		entries.map((e) => e.name),
+	)
+	const def = fallback === undefined ? undefined : entries.findIndex((e) => e.name === fallback)
+	const menu = entries
+		.map(
+			(t, i) =>
+				`  ${i + 1}) ${t.name}  ${t.source}${t.shadowed ? ' (shadowed)' : ''}  ${tildify(t.path)}${i === def ? '  (default)' : ''}`,
+		)
+		.join('\n')
+	const hint = fallback === undefined ? '' : ` [${fallback}]`
+	const prompt = deps.prompt()
+	try {
+		let question = `Templates:\n${menu}\nOpen which (number, name, or path)${hint}? `
+		for (;;) {
+			const line = (await prompt.ask(question))?.trim()
+			if (line === undefined) {
+				const interrupted = prompt.interrupted?.() === true
+				return endedWith('\nCancelled.', interrupted ? 130 : undefined)
+			}
+			if (line === '' && def !== undefined) return { file: entries[def]!.path }
+			const byNumber = /^\d+$/.test(line) ? entries[Number(line) - 1] : undefined
+			const choice =
+				byNumber ??
+				entries.find((e) => e.path === line || tildify(e.path) === line) ??
+				entries.find((e) => e.name === line)
+			if (choice) return { file: choice.path }
+			question = `"${line}" is not one of the templates. Open which (number, name, or path)${hint}? `
+		}
+	} finally {
+		prompt.close()
+	}
+}
+
+function templateOpenCommand(deps: Deps): MuxCommand {
+	return muxCommand({
+		name: 'open',
+		examples: [
+			{ command: 'cyber-mux template open', description: 'Pick a template from a list, then open it' },
+			{ command: 'cyber-mux template open pool-4', description: 'Open pool-4 without asking' },
+		],
+		description: 'Open a template; with no name, list the templates and ask which',
+		arguments: [{ name: 'name', description: 'Template name (omit to pick)', type: ct.string().optional() }],
+		options: {
+			cwd: { description: 'Working directory for the new space', type: ct.string().optional(), default: process.cwd() },
+			at: AT_OPTION,
+			label: LABEL_OPTION,
+		},
+		async run({ name, cwd = process.cwd(), at, label }) {
+			const opts = { cwd, at: at as MuxPlacement | undefined, label }
+			if (name !== undefined) return openNamedTemplate(deps, { name }, opts)
+			const picked = await pickTemplate(deps)
+			return 'ended' in picked ? undefined : openNamedTemplate(deps, { file: picked.file }, opts)
+		},
+	})
+}
+
+/**
  * The `template` group manages templates — there is deliberately no `template apply`. Applying is what
  * `open` and `worktree add` already do, told to build N panes instead of one, so it is `--template` on
  * those verbs.
@@ -1103,6 +1255,7 @@ function templateCommand(deps: Deps): MuxCommand {
 			templateValidateCommand(deps),
 			templateSaveCommand(deps),
 			templateEditCommand(deps),
+			templateOpenCommand(deps),
 		],
 	})
 }
@@ -1191,24 +1344,7 @@ function openCommand(deps: Deps): MuxCommand {
 				if (!canFloatPanes(backend)) throw floatingUnsupported(new FloatingPanesUnsupportedError(backend.name))
 			}
 			if (opts.template) {
-				// Resolve and validate BEFORE touching a backend, so an unresolvable name opens nothing.
-				const { template } = resolveTemplate(deps, { name: opts.template })
-				const a = adapter(deps)
-				try {
-					return manifestAnswer(
-						openTemplate(deps.exec, a, template, {
-							cwd: opts.cwd,
-							// A fresh space is empty by construction, which is why the pool defaults there.
-							at: opts.at ?? 'workspace',
-							label: opts.label ?? template.name,
-							dirExists: deps.store.dirExists,
-							newId: nodeNewId,
-							from: callerPane(a, deps.env),
-						}),
-					)
-				} catch (err) {
-					return applyFailure(err)
-				}
+				return openNamedTemplate(deps, { name: opts.template }, { cwd: opts.cwd, at: opts.at, label: opts.label })
 			}
 			const a = adapter(deps)
 			const t = a.open(deps.exec, {

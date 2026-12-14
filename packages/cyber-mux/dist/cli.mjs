@@ -10669,9 +10669,14 @@ function answer(value, text, help = []) {
 const realPrompt = () => {
 	const rl = createInterface({
 		input: process.stdin,
-		output: process.stdout
+		output: process.stderr
 	});
 	let closed = false;
+	let interrupted = false;
+	rl.on("SIGINT", () => {
+		interrupted = true;
+		rl.close();
+	});
 	rl.on("close", () => {
 		closed = true;
 	});
@@ -10692,6 +10697,7 @@ const realPrompt = () => {
 				if (initial) rl.write(initial);
 			});
 		},
+		interrupted: () => interrupted,
 		close: () => rl.close()
 	};
 };
@@ -14072,7 +14078,7 @@ function templateEditCommand(deps) {
 				exitCode: exitCodes.error
 			});
 			if (!opts.interactive && opts.set.length === 0) return slotsAnswer(resolved, slots, opts.field);
-			const answers = opts.interactive ? await interactiveAnswers(deps, resolved, slots, opts.field, this.format) : setAnswers(slots, opts.set, opts.field);
+			const answers = opts.interactive ? await interactiveAnswers(deps, resolved, slots, opts.field) : setAnswers(slots, opts.set, opts.field);
 			const edited = applyEdits(resolved.template, answers);
 			const errors = validateTemplate(edited, resolved.stem);
 			if (errors.length > 0) throw new CliError({
@@ -14174,8 +14180,8 @@ function setAnswers(slots, specs, field) {
 * The guided walk's answers — the interactive mode's whole body, kept out of the action so the two
 * mutation paths meet at exactly one place (`applyEdits`) and cannot drift on validation or writing.
 */
-async function interactiveAnswers(deps, resolved, slots, field, format) {
-	if (!process.stdin.isTTY || format === "json") throw new CliError({
+async function interactiveAnswers(deps, resolved, slots, field) {
+	if (!process.stdin.isTTY) throw new CliError({
 		code: "not-interactive",
 		message: "template edit --interactive asks questions and needs a terminal",
 		help: "set the values directly instead: cyber-mux template edit <name> --set <pane>=<value>",
@@ -14204,8 +14210,8 @@ async function interactiveAnswers(deps, resolved, slots, field, format) {
 async function askSlots(deps, resolved, slots, field) {
 	const tabs = resolved.template.tabs?.length;
 	const scope = tabs ? `${tabs} tabs, ${slots.length} panes` : `${slots.length} panes`;
-	process.stdout.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`);
-	process.stdout.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`);
+	process.stderr.write(`\n${resolved.stem} — ${scope}  (${resolved.source}: ${tildify(resolved.path)})\n`);
+	process.stderr.write(`Enter keeps, "-" clears, Ctrl-D abandons.\n\n`);
 	const prompt = deps.prompt();
 	const inputs = [];
 	try {
@@ -14215,7 +14221,7 @@ async function askSlots(deps, resolved, slots, field) {
 				tab = slot.tab;
 				const panes = slots.filter((other) => other.tab === tab).length;
 				const label = slot.tabLabel ? ` "${slot.tabLabel}"` : "";
-				process.stdout.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? "pane" : "panes"})\n`);
+				process.stderr.write(`  tab ${tab + 1}${label} (${panes} ${panes === 1 ? "pane" : "panes"})\n`);
 			}
 			const line = await prompt.ask(`  ${describeSlot(slot, field)} `, slot[field]);
 			if (line === void 0) return void 0;
@@ -14249,6 +14255,141 @@ function describeSlot(slot, field) {
 	return `${slot.tab === void 0 ? "" : "  "}pane ${slot.index + 1}${context.length ? ` (${context.join(", ")})` : ""} ${field}?`;
 }
 /**
+* Resolve a template by name and build it — the one body `open --template` and `template open` share,
+* so the picker cannot drift from what the flag does. Resolves and validates BEFORE touching a
+* backend, so an unresolvable name opens nothing.
+*/
+function openNamedTemplate(deps, target, opts) {
+	const { template } = resolveTemplate(deps, target);
+	const a = adapter(deps);
+	try {
+		return manifestAnswer(openTemplate(deps.exec, a, template, {
+			cwd: opts.cwd,
+			at: opts.at ?? "workspace",
+			label: opts.label ?? template.name,
+			dirExists: deps.store.dirExists,
+			newId: nodeNewId,
+			from: callerPane(a, deps.env)
+		}));
+	} catch (err) {
+		return applyFailure(err);
+	}
+}
+/** The picker needs a human: no terminal. A scripted caller is told to pass a name. */
+function pickerNeedsName(message, exitCode) {
+	return new CliError({
+		code: "not-interactive",
+		message,
+		help: "pass the template name: cyber-mux template open <name> (list them with: cyber-mux template list)",
+		exitCode
+	});
+}
+/** A friendly ending: one plain line on stdout in every format (like the edit walk, a human is reading),
+* nothing opened, exit 0 unless the caller sets another. */
+function endedWith(text, exitCode) {
+	process.stderr.write(`${text}\n`);
+	if (exitCode !== void 0) process.exitCode = exitCode;
+	return { ended: true };
+}
+/**
+* The template the picker suggests: the first listed name equal (case-sensitively) to, in order, the
+* calling pane's label, the git branch, the branch's last `/` segment. Every read is best-effort — a
+* detached HEAD, no repo, no pane, no backend or an adapter error is just no candidate from that source.
+*/
+function defaultTemplateName(deps, names) {
+	const candidates = [];
+	candidates.push(attempt(() => {
+		const a = adapter(deps);
+		const self = callerPane(a, deps.env);
+		return self ? a.listPanes(deps.exec).find((p) => p.id === self.id)?.label : void 0;
+	}));
+	const branch = attempt(() => deps.exec("git", [
+		"symbolic-ref",
+		"--short",
+		"-q",
+		"HEAD"
+	])?.trim() || void 0);
+	candidates.push(branch, branch?.split("/").pop());
+	return candidates.find((c) => c && names.includes(c));
+}
+function attempt(read) {
+	try {
+		return read();
+	} catch {
+		return;
+	}
+}
+/**
+* Ask which template to open. Lists EVERY listed template, shadowed user ones included, each with its
+* number, name, source and path, and takes a number, an exact path, or a name (the first listed entry
+* of that name, repo before user — normal name resolution). The pick is returned as a FILE path so a
+* shadowed template picked by number or path opens that file, not the repo one with the same name.
+*
+* A wrong answer asks again. Ctrl-D and Ctrl-C end it with a plain `Cancelled.` on a fresh line
+* (exit 0, and 130 for Ctrl-C when the prompt can tell them apart); no templates ends it with a
+* friendly pointer to `template save`, exit 0.
+*/
+async function pickTemplate(deps) {
+	if (!process.stdin.isTTY) throw pickerNeedsName("template open without a name asks which one and needs a terminal", exitCodes.usage);
+	const entries = listTemplates(deps.store, templateDirs(deps.exec, deps.env));
+	if (entries.length === 0) return endedWith("No templates yet. Save the layout around this pane with: cyber-mux template save <name>");
+	const fallback = defaultTemplateName(deps, entries.map((e) => e.name));
+	const def = fallback === void 0 ? void 0 : entries.findIndex((e) => e.name === fallback);
+	const menu = entries.map((t, i) => `  ${i + 1}) ${t.name}  ${t.source}${t.shadowed ? " (shadowed)" : ""}  ${tildify(t.path)}${i === def ? "  (default)" : ""}`).join("\n");
+	const hint = fallback === void 0 ? "" : ` [${fallback}]`;
+	const prompt = deps.prompt();
+	try {
+		let question = `Templates:\n${menu}\nOpen which (number, name, or path)${hint}? `;
+		for (;;) {
+			const line = (await prompt.ask(question))?.trim();
+			if (line === void 0) return endedWith("\nCancelled.", prompt.interrupted?.() === true ? 130 : void 0);
+			if (line === "" && def !== void 0) return { file: entries[def].path };
+			const choice = (/^\d+$/.test(line) ? entries[Number(line) - 1] : void 0) ?? entries.find((e) => e.path === line || tildify(e.path) === line) ?? entries.find((e) => e.name === line);
+			if (choice) return { file: choice.path };
+			question = `"${line}" is not one of the templates. Open which (number, name, or path)${hint}? `;
+		}
+	} finally {
+		prompt.close();
+	}
+}
+function templateOpenCommand(deps) {
+	return muxCommand({
+		name: "open",
+		examples: [{
+			command: "cyber-mux template open",
+			description: "Pick a template from a list, then open it"
+		}, {
+			command: "cyber-mux template open pool-4",
+			description: "Open pool-4 without asking"
+		}],
+		description: "Open a template; with no name, list the templates and ask which",
+		arguments: [{
+			name: "name",
+			description: "Template name (omit to pick)",
+			type: t.string().optional()
+		}],
+		options: {
+			cwd: {
+				description: "Working directory for the new space",
+				type: t.string().optional(),
+				default: process.cwd()
+			},
+			at: AT_OPTION,
+			label: LABEL_OPTION
+		},
+		async run({ name, cwd = process.cwd(), at, label }) {
+			const opts = {
+				cwd,
+				at,
+				label
+			};
+			if (name !== void 0) return openNamedTemplate(deps, { name }, opts);
+			const picked = await pickTemplate(deps);
+			return "ended" in picked ? void 0 : openNamedTemplate(deps, { file: picked.file }, opts);
+		}
+	});
+}
+/**
 * The `template` group manages templates — there is deliberately no `template apply`. Applying is what
 * `open` and `worktree add` already do, told to build N panes instead of one, so it is `--template` on
 * those verbs.
@@ -14266,7 +14407,8 @@ function templateCommand(deps) {
 			templateShowCommand(deps),
 			templateValidateCommand(deps),
 			templateSaveCommand(deps),
-			templateEditCommand(deps)
+			templateEditCommand(deps),
+			templateOpenCommand(deps)
 		]
 	});
 }
@@ -14353,22 +14495,11 @@ function openCommand(deps) {
 				const backend = adapter(deps);
 				if (!canFloatPanes(backend)) throw floatingUnsupported(new FloatingPanesUnsupportedError(backend.name));
 			}
-			if (opts.template) {
-				const { template } = resolveTemplate(deps, { name: opts.template });
-				const a = adapter(deps);
-				try {
-					return manifestAnswer(openTemplate(deps.exec, a, template, {
-						cwd: opts.cwd,
-						at: opts.at ?? "workspace",
-						label: opts.label ?? template.name,
-						dirExists: deps.store.dirExists,
-						newId: nodeNewId,
-						from: callerPane(a, deps.env)
-					}));
-				} catch (err) {
-					return applyFailure(err);
-				}
-			}
+			if (opts.template) return openNamedTemplate(deps, { name: opts.template }, {
+				cwd: opts.cwd,
+				at: opts.at,
+				label: opts.label
+			});
 			const a = adapter(deps);
 			const t = a.open(deps.exec, {
 				cwd: opts.cwd,

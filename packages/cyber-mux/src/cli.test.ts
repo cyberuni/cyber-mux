@@ -1319,7 +1319,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 
 			describe('template edit', () => {
 				/** A scripted human: hands back `lines` in order, then EOF. Records what it was asked. */
-				function fakePrompt(lines: (string | undefined)[]) {
+				function fakePrompt(lines: (string | undefined)[], interrupt = false) {
 					const asked: { question: string; initial?: string | undefined }[] = []
 					// A plain mutable object, never getters on the function itself: `Object.assign` would copy a
 					// getter's VALUE at assign time and freeze both counters at zero.
@@ -1331,6 +1331,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 								asked.push({ question, initial })
 								return lines.shift()
 							},
+							interrupted: () => interrupt,
 							close() {
 								count.closed++
 							},
@@ -1682,16 +1683,15 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					})
 				})
 
-				it('--interactive refuses --format json even on a tty', async () => {
-					// A caller asking for machine output has said it is not a human.
-					catchExit()
+				it('--interactive with --format json on a tty walks on stderr and prints only JSON on stdout', async () => {
 					withTty()
 					const stderr = captureStderr()
 					const store = fakeStore({ [repo('draft')]: DRAFT })
-					const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt([]) })
-					const argv = ['template', 'edit', 'draft', '--interactive', '--format', 'json']
-					await expect(run(program, argv)).rejects.toThrow('exit:2')
-					expect(stderr.join('') + logs.join('\n')).toContain('not-interactive')
+					const program = buildProgram({ env: XDG, exec: repoExec([]), store, prompt: fakePrompt(['claude', '']) })
+					await run(program, ['template', 'edit', 'draft', '--interactive', '--dry-run', '--format', 'json'])
+					expect(stderr.join('')).toContain('Enter keeps')
+					expect(logs.join('\n')).not.toContain('Enter keeps')
+					expect(JSON.parse(logs.join('\n')).panes[0]).toEqual({ label: 'w1', command: 'claude' })
 				})
 
 				it('needs no multiplexer — its subject is a FILE', async () => {
@@ -1702,6 +1702,279 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					const program = buildProgram({ env: XDG, exec: repoExec(calls), store, prompt })
 					await run(program, ['template', 'edit', 'draft', '--interactive'])
 					expect(calls.every((c) => c[0] === 'git')).toBe(true)
+				})
+
+				describe('template open picker', () => {
+					const TWO = { [repo('alpha')]: { ...POOL_4, name: 'alpha' }, [repo('beta')]: { ...POOL_4, name: 'beta' } }
+					const TMUX = { ...XDG, CYBER_MUX: 'tmux' }
+					const opened = (calls: string[][]) => calls.some((c) => c[1] === 'new-window')
+
+					it('lists the templates and opens the one entered by name', async () => {
+						withTty()
+						const calls: string[][] = []
+						const prompt = fakePrompt(['beta'])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open'])
+						expect(prompt.asked[0]?.question).toContain('1) alpha')
+						expect(prompt.asked[0]?.question).toContain('2) beta')
+						expect(opened(calls)).toBe(true)
+						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'beta']))
+						expect(prompt.count).toEqual({ opened: 1, closed: 1 })
+					})
+
+					it('accepts a number', async () => {
+						withTty()
+						const calls: string[][] = []
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec(calls),
+							store: fakeStore(TWO),
+							prompt: fakePrompt(['1']),
+						})
+						await run(program, ['template', 'open'])
+						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'alpha']))
+					})
+
+					it('asks again after an answer that names no template', async () => {
+						withTty()
+						const calls: string[][] = []
+						const prompt = fakePrompt(['nope', '9', 'alpha'])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open'])
+						expect(prompt.asked).toHaveLength(3)
+						expect(prompt.asked[1]?.question).toContain('"nope" is not one of the templates')
+						expect(opened(calls)).toBe(true)
+					})
+
+					it('opens a named template without asking', async () => {
+						const calls: string[][] = []
+						const prompt = fakePrompt([])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open', 'beta', '--label', 'mine'])
+						expect(prompt.count.opened).toBe(0)
+						expect(calls.find((c) => c[1] === 'new-window')).toEqual(expect.arrayContaining(['-n', 'mine']))
+					})
+
+					it('--format json in a tty picks and puts only the JSON result on stdout; the menu is on stderr', async () => {
+						withTty()
+						const calls: string[][] = []
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec(calls),
+							store: fakeStore(TWO),
+							prompt: fakePrompt(['beta']),
+						})
+						await run(program, ['template', 'open', '--format', 'json'])
+						expect(opened(calls)).toBe(true)
+						expect(JSON.parse(logs.join('\n')).template).toBe('beta')
+						expect(logs.join('\n')).not.toContain('Open which')
+						expect(logs.join('\n')).not.toContain('1) alpha')
+					})
+
+					it('Cancelled. and the empty-library line go to stderr, not stdout', async () => {
+						withTty()
+						const stderr = captureStderr()
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec([]),
+							store: fakeStore(TWO),
+							prompt: fakePrompt([undefined]),
+						})
+						await run(program, ['template', 'open'])
+						expect(stderr.join('')).toContain('Cancelled.')
+						expect(logs.join('\n')).not.toContain('Cancelled.')
+						const empty = buildProgram({ env: TMUX, exec: repoExec([]), store: fakeStore({}), prompt: fakePrompt([]) })
+						await run(empty, ['template', 'open'])
+						expect(stderr.join('')).toContain('No templates yet.')
+						expect(logs.join('\n')).not.toContain('No templates yet.')
+					})
+
+					it('without a terminal, exits non-zero saying to pass a name', async () => {
+						catchExit()
+						setTty(false)
+						const stderr = captureStderr()
+						const calls: string[][] = []
+						const prompt = fakePrompt([])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:2')
+						expect(prompt.count.opened).toBe(0)
+						expect(opened(calls)).toBe(false)
+						expect(stderr.join('') + logs.join('\n')).toContain('pass the template name')
+					})
+
+					it('on Ctrl-D, prints Cancelled. on a fresh line, opens nothing, exits 0', async () => {
+						withTty()
+						const stderr = captureStderr()
+						const calls: string[][] = []
+						const prompt = fakePrompt([undefined])
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await run(program, ['template', 'open'])
+						expect(opened(calls)).toBe(false)
+						expect(prompt.count).toEqual({ opened: 1, closed: 1 })
+						expect(stderr.join('')).toContain('Cancelled.')
+						expect(stderr.join('')).not.toContain('error')
+					})
+
+					it('on Ctrl-C, prints Cancelled., opens nothing, exits 130', async () => {
+						withTty()
+						const stderr = captureStderr()
+						const calls: string[][] = []
+						const prompt = fakePrompt([undefined], true)
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore(TWO), prompt })
+						await expect(run(program, ['template', 'open'])).rejects.toThrow('exit:130')
+						expect(opened(calls)).toBe(false)
+						expect(stderr.join('')).toContain('Cancelled.')
+						expect(stderr.join('')).not.toContain('error')
+					})
+
+					it('with no templates, says how to save one, opens nothing, exits 0', async () => {
+						withTty()
+						const stderr = captureStderr()
+						const prompt = fakePrompt([])
+						const calls: string[][] = []
+						const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore({}), prompt })
+						await run(program, ['template', 'open'])
+						expect(prompt.count.opened).toBe(0)
+						expect(opened(calls)).toBe(false)
+						expect(stderr.join('')).toContain(
+							'No templates yet. Save the layout around this pane with: cyber-mux template save <name>',
+						)
+					})
+
+					describe('default suggestion', () => {
+						const NAMES = {
+							[repo('pool-4')]: { ...POOL_4, name: 'pool-4' },
+							[repo('docs')]: { ...POOL_4, name: 'docs' },
+						}
+						/** tmux + git on one fake: the calling pane's title and the branch are scripted. */
+						function suggestExec(calls: string[][], opts: { label?: string; branch?: string; gitFails?: boolean }) {
+							const base = repoExec(calls)
+							const exec: Exec = (cmd, args) => {
+								if (cmd === 'git' && args[0] === 'symbolic-ref') {
+									if (opts.gitFails) throw new Error('not a git repo')
+									return opts.branch ?? ''
+								}
+								if (cmd === 'tmux' && args.includes('list-panes') && opts.label !== undefined) {
+									return `%1\tzsh\t/w\t${opts.label}\thost\t0`
+								}
+								return base(cmd, args)
+							}
+							return exec
+						}
+						const ENV = { ...TMUX, CYBER_MUX_PANE: '%1' }
+						async function pick(
+							answers: (string | undefined)[],
+							opts: Parameters<typeof suggestExec>[1],
+							env: NodeJS.ProcessEnv = ENV,
+						) {
+							withTty()
+							const calls: string[][] = []
+							const store = fakeStore(NAMES)
+							const prompt = fakePrompt(answers)
+							const program = buildProgram({ env, exec: suggestExec(calls, opts), store, prompt })
+							await run(program, ['template', 'open'])
+							return { prompt, store, calls }
+						}
+						const q = (p: { prompt: { asked: { question: string }[] } }) => p.prompt.asked[0]?.question ?? ''
+
+						it('the pane label wins over the branch; Enter takes it', async () => {
+							const r = await pick([''], { label: 'docs', branch: 'pool-4' })
+							expect(q(r)).toContain('[docs]? ')
+							expect(q(r)).toMatch(/docs {2}repo.*\(default\)/)
+							expect(r.store.reads.at(-1)).toBe(repo('docs'))
+						})
+
+						it('the full branch name matches', async () => {
+							const r = await pick([''], { branch: 'docs' })
+							expect(q(r)).toContain('[docs]? ')
+							expect(r.store.reads.at(-1)).toBe(repo('docs'))
+						})
+
+						it('the last segment of the branch matches', async () => {
+							const r = await pick([''], { branch: 'feat/pool-4' })
+							expect(q(r)).toContain('[pool-4]? ')
+							expect(r.store.reads.at(-1)).toBe(repo('pool-4'))
+						})
+
+						it('no match: no default, and Enter asks again', async () => {
+							const r = await pick(['', 'docs'], { label: 'zzz', branch: 'other' })
+							expect(q(r)).not.toContain('(default)')
+							expect(q(r)).not.toContain('[')
+							expect(r.prompt.asked).toHaveLength(2)
+							expect(r.store.reads.at(-1)).toBe(repo('docs'))
+						})
+
+						it('matching is case-sensitive', async () => {
+							const r = await pick([undefined], { branch: 'Pool-4' })
+							expect(q(r)).not.toContain('(default)')
+						})
+
+						it('detached HEAD, no pane, and a failing git are no default, not an error', async () => {
+							for (const [env, opts] of [
+								[ENV, { branch: '' }],
+								[TMUX, { label: 'docs' }],
+								[ENV, { gitFails: true }],
+							] as const) {
+								const r = await pick([undefined], opts, env)
+								expect(q(r)).not.toContain('(default)')
+							}
+						})
+					})
+
+					describe('with a shadowed user template', () => {
+						const SHADOW = {
+							[repo('alpha')]: { ...POOL_4, name: 'alpha' },
+							[user('alpha')]: { ...POOL_4, name: 'alpha' },
+							[repo('beta')]: { ...POOL_4, name: 'beta' },
+						}
+						it('lists every entry with number, name, source and path, marking the shadowed one', async () => {
+							withTty()
+							const prompt = fakePrompt([undefined])
+							const program = buildProgram({
+								env: TMUX,
+								exec: repoExec([]),
+								store: fakeStore(SHADOW),
+								prompt,
+							})
+							await run(program, ['template', 'open'])
+							const q = prompt.asked[0]?.question ?? ''
+							expect(q).toContain(`1) alpha  repo  ${repo('alpha')}`)
+							expect(q).toContain(`2) beta  repo  ${repo('beta')}`)
+							expect(q).toMatch(/3\) alpha {2}user \(shadowed\) {2}.*alpha\.json/)
+							expect(q).toContain('Open which (number, name, or path)?')
+						})
+
+						it('a number opens that entry by file, even a shadowed one', async () => {
+							withTty()
+							const store = fakeStore(SHADOW)
+							const calls: string[][] = []
+							const program = buildProgram({ env: TMUX, exec: repoExec(calls), store, prompt: fakePrompt(['3']) })
+							await run(program, ['template', 'open'])
+							expect(opened(calls)).toBe(true)
+							expect(store.reads.at(-1)).toBe(user('alpha'))
+						})
+
+						it('an exact path opens that file', async () => {
+							withTty()
+							const store = fakeStore(SHADOW)
+							const program = buildProgram({
+								env: TMUX,
+								exec: repoExec([]),
+								store,
+								prompt: fakePrompt([user('alpha')]),
+							})
+							await run(program, ['template', 'open'])
+							expect(store.reads.at(-1)).toBe(user('alpha'))
+						})
+
+						it('a name opens the FIRST listed entry of that name (repo before user)', async () => {
+							withTty()
+							const store = fakeStore(SHADOW)
+							const program = buildProgram({ env: TMUX, exec: repoExec([]), store, prompt: fakePrompt(['alpha']) })
+							await run(program, ['template', 'open'])
+							expect(store.reads.at(-1)).toBe(repo('alpha'))
+						})
+					})
 				})
 			})
 
