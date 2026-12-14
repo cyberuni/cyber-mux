@@ -5613,8 +5613,12 @@ const herdrMuxAdapter = withJumpHistory({
 			return [];
 		}
 		if (!Array.isArray(panes)) return [];
+		let grokInstalled;
+		const hasGrok = () => grokInstalled ??= exec("grok", ["--version"]) !== null;
 		return panes.filter((p) => typeof p?.pane_id === "string").map((p) => {
-			const harness = p.agent || void 0;
+			const detected = p.agent || void 0;
+			const harness = detected === "cursor" && hasGrok() ? "grok" : detected;
+			const harnessAlias = harness !== detected ? detected : void 0;
 			const label = p.label || void 0;
 			const agentStatus = toAgentStatus(p.agent_status);
 			return {
@@ -5622,6 +5626,7 @@ const herdrMuxAdapter = withJumpHistory({
 				mux: "herdr",
 				floating: false,
 				...harness !== void 0 ? { harness } : {},
+				...harnessAlias !== void 0 ? { harnessAlias } : {},
 				...agentStatus !== void 0 ? { agentStatus } : {},
 				...p.cwd !== void 0 ? { cwd: p.cwd } : {},
 				...label !== void 0 ? { label } : {}

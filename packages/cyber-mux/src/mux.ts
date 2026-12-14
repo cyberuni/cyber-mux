@@ -260,8 +260,20 @@ export interface LivePane {
 	id: string
 	/** Which multiplexer this pane belongs to. */
 	mux: 'tmux' | 'rmux' | 'herdr' | 'wezterm' | 'zellij' | 'cmux' | 'otty'
-	/** The harness running in this pane, when the backend can report it (herdr only). */
+	/**
+	 * The harness running in this pane, when the backend can report it (herdr only).
+	 *
+	 * Reports the harness's CURRENT name. Cursor CLI became Grok Build: herdr still names an
+	 * `agent`/`cursor-agent` pane `cursor`, and that pane reports `grok` here whenever the `grok` CLI
+	 * is installed. Without the `grok` CLI it stays `cursor`.
+	 */
 	harness?: string | undefined
+	/**
+	 * The deprecated name the backend detected, when `harness` reports a renamed harness in its place:
+	 * `cursor` on a pane whose `harness` is `grok` because herdr detected Cursor CLI. Absent whenever
+	 * `harness` is exactly what the backend reported.
+	 */
+	harnessAlias?: string | undefined
 	/** The pane's working directory, when the backend reports it. */
 	cwd?: string | undefined
 	/**

@@ -504,6 +504,9 @@ export const herdrMuxAdapter: MuxAdapter = withJumpHistory({
 			return []
 		}
 		if (!Array.isArray(panes)) return []
+		// Probed at most once per listing, and only when a pane needs it: see `currentHarness`.
+		let grokInstalled: boolean | undefined
+		const hasGrok = () => (grokInstalled ??= exec('grok', ['--version']) !== null)
 		return panes
 			.filter(
 				(
@@ -517,7 +520,13 @@ export const herdrMuxAdapter: MuxAdapter = withJumpHistory({
 				} => typeof p?.pane_id === 'string',
 			)
 			.map((p): LivePane => {
-				const harness = p.agent || undefined
+				// Cursor CLI became Grok Build, and herdr 0.9.5 still names an `agent`/`cursor-agent` pane
+				// `cursor` (a `grok` pane it already names `grok`). Once the `grok` CLI is installed, that
+				// binary IS Grok Build, so the pane reports `grok`, and `harnessAlias` keeps the deprecated
+				// name herdr detected. Without the `grok` CLI the pane is still Cursor CLI and stays `cursor`.
+				const detected = p.agent || undefined
+				const harness = detected === 'cursor' && hasGrok() ? 'grok' : detected
+				const harnessAlias = harness !== detected ? detected : undefined
 				// Verbatim, and no comparison rule to tell an unnamed pane apart: herdr has no default
 				// label — the key is absent from `pane list` until `pane rename` — so an omitted key IS
 				// "nobody named it". `|| undefined` only collapses an empty-string label to absent, the
@@ -541,6 +550,7 @@ export const herdrMuxAdapter: MuxAdapter = withJumpHistory({
 					// required: absence is not one of its states.
 					floating: false,
 					...(harness !== undefined ? { harness } : {}),
+					...(harnessAlias !== undefined ? { harnessAlias } : {}),
 					...(agentStatus !== undefined ? { agentStatus } : {}),
 					...(p.cwd !== undefined ? { cwd: p.cwd } : {}),
 					...(label !== undefined ? { label } : {}),
