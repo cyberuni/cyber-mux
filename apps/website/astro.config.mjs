@@ -5,7 +5,8 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   site: "https://cyberuni.github.io",
-  base: "/cyber-mux/",
+  // A PR preview builds under its own base, passed in SITE_BASE. The workflow moves hard-coded links there.
+  base: process.env.SITE_BASE ?? "/cyber-mux/",
   // The agent plugin pages moved out of Getting Started into their own group; keep the old URLs.
   redirects: {
     "/getting-started/agent-plugin": "/cyber-mux/plugin/",
