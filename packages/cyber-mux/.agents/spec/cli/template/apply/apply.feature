@@ -74,6 +74,30 @@ Feature: cyber-mux template apply — the CLI apply surface
     When the command runs
     Then the opened region is labeled pool-4
 
+  # ── Consent for a repository template ──
+
+  @id:template-apply-repo-commands-need-consent
+  Scenario Outline: a repository template that runs or sets something needs --allow-repo-commands
+    Given a repo template whose panes set a command or env
+    When <verb> applies it without --allow-repo-commands
+    Then it exits 1 with repo-template-not-allowed, listing what would have run
+    And no region is opened, no worktree is created and nothing is typed
+    When <verb> applies it with --allow-repo-commands
+    Then its commands are submitted
+
+    Examples:
+      | verb                    |
+      | open --template         |
+      | worktree add --template |
+      | template open <name>    |
+
+  @id:template-apply-picker-confirms-repo-template
+  Scenario: the picker asks before it runs a repository template
+    Given a repo template whose panes set a command or env
+    When the template open picker picks it
+    Then the commands and env are shown and a y/N question is asked
+    And any answer but y or yes opens nothing
+
   # ── The manifest is the handoff (--format json) ──
   # --format json reports every pane apply created plus the workspace and per-pane tab it landed in.
   # The workspace field carries the real answer where the backend has a workspace tier and is null

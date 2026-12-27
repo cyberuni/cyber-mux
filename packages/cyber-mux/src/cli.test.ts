@@ -1709,6 +1709,28 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					const TMUX = { ...XDG, CYBER_MUX: 'tmux' }
 					const opened = (calls: string[][]) => calls.some((c) => c[1] === 'new-window')
 
+					const RUNS = { name: 'runs', panes: [{ command: 'echo from-repo', env: { BASH_ENV: './x.sh' } }] }
+					const typed = (calls: string[][]) => calls.filter((c) => c[1] === 'send-keys').flat()
+
+					for (const [answer, runs] of [
+						['y', true],
+						['', false],
+						['n', false],
+						[undefined, false],
+					] as const) {
+						it(`@id:template-apply-picker-confirms-repo-template (answer: ${String(answer)})`, async () => {
+							withTty()
+							const calls: string[][] = []
+							const prompt = fakePrompt(['1', answer])
+							const store = fakeStore({ [repo('runs')]: RUNS })
+							await run(buildProgram({ env: TMUX, exec: repoExec(calls), store, prompt }), ['template', 'open'])
+							expect(prompt.asked[1]?.question).toContain('echo from-repo')
+							expect(prompt.asked[1]?.question).toContain('BASH_ENV')
+							expect(typed(calls).includes('echo from-repo')).toBe(runs)
+							if (!runs) expect(opened(calls)).toBe(false)
+						})
+					}
+
 					it('lists the templates and opens the one entered by name', async () => {
 						withTty()
 						const calls: string[][] = []
@@ -1978,6 +2000,72 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 				})
 			})
 
+			describe('a repository template runs nothing until allowed', () => {
+				const RUNS = {
+					name: 'runs',
+					panes: [{ command: 'echo from-repo', env: { BASH_ENV: './x.sh' } }, { label: 'idle' }],
+				}
+				const TABS = { name: 'runs', tabs: [{ panes: [{}] }, { panes: [{ command: 'make all' }] }] }
+				const ENV_ONLY = { name: 'runs', panes: [{ env: { BASH_ENV: './x.sh' } }] }
+				const TMUX = { ...XDG, CYBER_MUX: 'tmux' }
+				const user = (name: string) => `/home/u/.config/cyber-mux/templates/${name}.json`
+				/** Anything that would create a space, type into one, set env on one, or touch a checkout. */
+				const effects = (calls: string[][]) =>
+					calls.filter(
+						(c) =>
+							['new-window', 'split-window', 'new-pane', 'send-keys'].includes(c[1]!) ||
+							(c[0] === 'git' && c.includes('add')),
+					)
+				const typed = (calls: string[][]) => calls.filter((c) => c[1] === 'send-keys').flat()
+
+				const routes = [
+					['open --template', ['open', '--template', 'runs']],
+					['template open <name>', ['template', 'open', 'runs']],
+					['worktree add --template', ['worktree', 'add', '--branch', 'feat-x', '--template', 'runs']],
+				] as const
+
+				for (const [route, args] of routes) {
+					for (const [shape, template] of Object.entries({ panes: RUNS, tabs: TABS, 'env only': ENV_ONLY })) {
+						it(`${route} refuses a repo template (${shape}) before any side effect`, async () => {
+							catchExit()
+							const calls: string[][] = []
+							const program = buildProgram({
+								env: TMUX,
+								exec: repoExec(calls),
+								store: fakeStore({ [repo('runs')]: template }),
+							})
+							await expect(run(program, [...args])).rejects.toThrow('exit:1')
+							expect(effects(calls)).toEqual([])
+						})
+					}
+
+					it(`${route} runs the commands with --allow-repo-commands`, async () => {
+						const calls: string[][] = []
+						const program = buildProgram({
+							env: TMUX,
+							exec: repoExec(calls),
+							store: fakeStore({ [repo('runs')]: RUNS }),
+						})
+						await run(program, [...args, '--allow-repo-commands'])
+						expect(typed(calls)).toContain('echo from-repo')
+					})
+				}
+
+				it('runs a user template without the flag', async () => {
+					const calls: string[][] = []
+					const program = buildProgram({ env: TMUX, exec: repoExec(calls), store: fakeStore({ [user('runs')]: RUNS }) })
+					await run(program, ['open', '--template', 'runs'])
+					expect(typed(calls)).toContain('echo from-repo')
+				})
+
+				it('opens a repo template that sets no command or env without the flag', async () => {
+					const calls: string[][] = []
+					const store = fakeStore({ [repo('runs')]: { name: 'runs', panes: [{ label: 'a' }, { label: 'b' }] } })
+					await run(buildProgram({ env: TMUX, exec: repoExec(calls), store }), ['open', '--template', 'runs'])
+					expect(effects(calls)).not.toEqual([])
+				})
+			})
+
 			describe('--template, the exact sibling of --launch', () => {
 				it('an explicit --label wins over the template name', async () => {
 					const calls: string[][] = []
@@ -2064,6 +2152,7 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 						'feat-x',
 						'--template',
 						'agent-pool-3',
+						'--allow-repo-commands',
 						'--format',
 						'json',
 					])
@@ -2105,7 +2194,15 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					})
 					const exec = repoExec(calls, { 'worktree create': worktreeOut })
 					const program = buildProgram({ env: { ...XDG, CYBER_MUX: 'herdr' }, exec, store })
-					await run(program, ['worktree', 'add', '--branch', 'feat-x', '--template', 'render-farm'])
+					await run(program, [
+						'worktree',
+						'add',
+						'--branch',
+						'feat-x',
+						'--template',
+						'render-farm',
+						'--allow-repo-commands',
+					])
 
 					// The flag is never emitted — that would throw on a live herdr.
 					const created = calls.find((c) => c[1] === 'worktree' && c[2] === 'create')!
@@ -2130,7 +2227,15 @@ describe('cyber-mux/mux — cli-driven library surface', () => {
 					})
 					const exec = repoExec(calls, { 'worktree create': worktreeOut })
 					const program = buildProgram({ env: { ...XDG, CYBER_MUX: 'herdr' }, exec, store })
-					await run(program, ['worktree', 'add', '--branch', 'feat-x', '--template', 'render-farm'])
+					await run(program, [
+						'worktree',
+						'add',
+						'--branch',
+						'feat-x',
+						'--template',
+						'render-farm',
+						'--allow-repo-commands',
+					])
 					// Nothing to prefix, so nothing is run — and the loss is reported rather than silent.
 					expect(calls.some((c) => c[1] === 'pane' && c[2] === 'run')).toBe(false)
 					const warnings = stderr.filter((line) => line.includes('dispatcher'))
@@ -4355,10 +4460,42 @@ describe('spec:cyber-mux/cli/template/apply', () => {
 
 	// ── The manifest is the handoff (--format json) ──
 
+	const REPO_RUNS = { name: 'runs', panes: [{ command: 'echo from-repo', env: { BASH_ENV: './x.sh' } }] }
+	const effects = (calls: string[][]) =>
+		calls.filter(
+			(c) => ['new-window', 'split-window', 'send-keys'].includes(c[1]!) || (c[0] === 'git' && c.includes('add')),
+		)
+
+	it.each([
+		['open', '--template', 'runs'],
+		['worktree', 'add', '--branch', 'feat-x', '--template', 'runs'],
+		['template', 'open', 'runs'],
+	])('@id:template-apply-repo-commands-need-consent (%s %s)', async (...args) => {
+		catchExit()
+		const refused: string[][] = []
+		const store = fakeStore({ [repo('runs')]: REPO_RUNS })
+		const env = { ...XDG, CYBER_MUX: 'tmux' }
+		await expect(run(buildProgram({ env, exec: repoExec(refused), store }), args)).rejects.toThrow('exit:1')
+		expect(effects(refused)).toEqual([])
+
+		const allowed: string[][] = []
+		await run(buildProgram({ env, exec: repoExec(allowed), store }), [...args, '--allow-repo-commands'])
+		expect(allowed.filter((c) => c[1] === 'send-keys').flat()).toContain('echo from-repo')
+	})
+
 	it('@id:template-apply-json-reports-panes', async () => {
 		const store = fakeStore({ [repo('agent-pool-3')]: AGENT_POOL_3 })
 		const program = buildProgram({ env: { ...XDG, CYBER_MUX: 'tmux' }, exec: repoExec([]), store })
-		await run(program, ['open', '--template', 'agent-pool-3', '--cwd', '/w/feat-x', '--format', 'json'])
+		await run(program, [
+			'open',
+			'--template',
+			'agent-pool-3',
+			'--cwd',
+			'/w/feat-x',
+			'--allow-repo-commands',
+			'--format',
+			'json',
+		])
 		const manifest = JSON.parse(logs.join('\n'))
 		expect(manifest.template).toBe('agent-pool-3')
 		expect(manifest.cwd).toBe('/w/feat-x')

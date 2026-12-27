@@ -1320,3 +1320,25 @@ describe('spec:cyber-mux/mux/driving', () => {
 		)
 	})
 })
+
+describe('tmux format expansion', () => {
+	// tmux runs `#(…)` found in `-c` and in `new-window -n`; `##` is the literal `#`.
+	it.each<[MuxPlacement, string]>([
+		['tab', 'new-window'],
+		['workspace', 'new-window'],
+		['pane:right', 'split-window'],
+		['pane:float', 'new-pane'],
+	])('passes a %s start directory and label through literally', (at, verb) => {
+		const calls: string[][] = []
+		tmuxMuxAdapter.open(fakeExec(calls, { [verb]: '%9\t@1' }), { cwd: '/u/#(a)', at, label: '#(b) ##(c) #[d' })
+		const args = calls.find((c) => c[0] === verb)!
+		expect(args[args.indexOf('-c') + 1]).toBe('/u/##(a)')
+		if (verb === 'new-window') expect(args[args.indexOf('-n') + 1]).toBe('##(b) ####(c) #[d')
+	})
+
+	it.each(['pane', 'tab'] as const)('renames a %s to the literal name', (tier) => {
+		const calls: string[][] = []
+		tmuxMuxAdapter.rename(fakeExec(calls), { id: '%9' }, tier, '#(a)')
+		expect(calls[0]?.at(-1)).toBe('##(a)')
+	})
+})

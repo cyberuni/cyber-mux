@@ -37,6 +37,17 @@ export const TMUX_WORKSPACE_GROUP_OPTION = '@cm_ws'
 export const TMUX_TAB_NAME_OPTION = '@cm_tab'
 
 /**
+ * Make a value tmux would format-expand mean only itself. `-c`, `new-window -n`, `rename-window` and
+ * `select-pane -T` are expanded as formats, so `#(…)` in any of them runs a shell command (verified on
+ * 3.7c with a client attached; without one the job may not start, which hides it). A template supplies
+ * these through `dir` and `label`. Doubling `#` is the format language's escape; a `#[` style run is
+ * left alone, since it runs nothing and tmux keeps both halves of a doubled one.
+ */
+function literal(value: string): string {
+	return value.replace(/#+(?![#[])/g, (run) => run + run)
+}
+
+/**
  * `-u`, led on EVERY tmux invocation this adapter makes.
  *
  * tmux(1): "-u  Write UTF-8 output to the terminal even if the first environment variable of LC_ALL,
@@ -215,14 +226,14 @@ export const tmuxMuxAdapter: MuxAdapter = withJumpHistory({
 			// the user onto. A loud failure was only ever the better of two wrong answers; not moving
 			// focus is the right one. The integration suite pins the new property in the old row's place.
 			const anchor = opts.from ? ['-t', opts.from.id] : []
-			args = ['new-pane', '-d', ...anchor, ...env, '-c', opts.cwd, '-P', '-F', format]
+			args = ['new-pane', '-d', ...anchor, ...env, '-c', literal(opts.cwd), '-P', '-F', format]
 		} else if (window) {
 			// `-d` keeps focus on the caller (opens the window in the background) — without it tmux
 			// switches the attached client to the new window, stealing the caller's focus. The returned
 			// pane id and subsequent `send-keys -t` still target the new pane. This was the adapter's
 			// only `-d` for a long time; it is now on all three routes, which is what lets this backend
 			// declare `focusOnOpen`.
-			args = ['new-window', '-d', ...env, '-c', opts.cwd, '-P', '-F', format]
+			args = ['new-window', '-d', ...env, '-c', literal(opts.cwd), '-P', '-F', format]
 		} else {
 			// `-t` whenever the caller names a pane. Without it tmux does NOT split the calling pane — it
 			// splits the session's ACTIVE pane, ignoring `$TMUX_PANE` outright (verified on tmux 3.7c: a
@@ -238,12 +249,12 @@ export const tmuxMuxAdapter: MuxAdapter = withJumpHistory({
 			// session's active one (measured on 3.7c — splitting a session focused on %0 left %1 active),
 			// which is the same focus theft `-d` has always suppressed on the window route. `-P -F` still
 			// reports the new pane's id with it, so nothing downstream changes.
-			args = ['split-window', '-d', direction, ...from, ...size, ...env, '-c', opts.cwd, '-P', '-F', format]
+			args = ['split-window', '-d', direction, ...from, ...size, ...env, '-c', literal(opts.cwd), '-P', '-F', format]
 		}
 		// A window takes its name at birth — `-n` also turns tmux's `automatic-rename` off for it, so
 		// the name survives whatever the pane goes on to run. A pane has no such flag; its title is
 		// set after the split.
-		if (window && opts.label) args.splice(1, 0, '-n', opts.label)
+		if (window && opts.label) args.splice(1, 0, '-n', literal(opts.label))
 		const out = runTmux(exec, args)
 		if (!out) throw new Error(withReason(exec, `tmux ${args[0]} failed`))
 		const [pane, windowId] = splitOpenReport(out, args[0]!)
@@ -285,13 +296,13 @@ export const tmuxMuxAdapter: MuxAdapter = withJumpHistory({
 			// `rename-window`, because a tab is a Window on tmux — the same collapse `open` makes, where
 			// both 'workspace' and 'tab' become a window. This also pins the name against tmux's
 			// `automatic-rename`, exactly as `new-window -n` does at birth.
-			runTmux(exec, ['rename-window', '-t', target.id, name])
+			runTmux(exec, ['rename-window', '-t', target.id, literal(name)])
 			return
 		}
 		// `-T` makes `select-pane` a pure title write: tmux returns as soon as it has set the title and
 		// never reaches the code that would make the pane active (verified on 3.7c), so this moves no
 		// focus despite the verb's name. That is what lets it serve a rename's read-only side effects.
-		runTmux(exec, ['select-pane', '-t', target.id, '-T', name])
+		runTmux(exec, ['select-pane', '-t', target.id, '-T', literal(name)])
 	},
 
 	group(exec, target, group, name) {

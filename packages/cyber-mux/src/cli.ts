@@ -59,6 +59,7 @@ import {
 	nodeTemplateStore,
 	type ResolvedTemplate,
 	resolveTemplate as resolveTemplateSource,
+	type TemplateSource,
 	type TemplateStore,
 	templateDirs,
 } from './template-store.ts'
@@ -357,6 +358,80 @@ const TEMPLATE_OPTION = {
 	description: 'Named template to build in the opened space',
 	type: ct.string().optional(),
 	conflicts: ['launch', 'env'],
+}
+
+/**
+ * The consent a repository-supplied template needs before its `command` or `env` reaches a shell.
+ * Those files arrive with a checkout, so opening one by name must not be enough to run them. `env`
+ * counts: a variable like `BASH_ENV` or `PROMPT_COMMAND` runs code as the shell starts.
+ */
+const ALLOW_REPO_COMMANDS_OPTION = {
+	description: "Run the commands and env of a template from the repository's .cyber-mux/templates",
+	type: ct.boolean().optional(),
+}
+
+/** Every pane of a template that would run or set something, across every tab. */
+function runnablePanes(template: Template) {
+	return (template.tabs ?? [template])
+		.flatMap((tree) => collectPanes(resolveTree(tree)))
+		.filter((pane) => pane.command || Object.keys(pane.env ?? {}).length > 0)
+		.map((pane) => ({ label: pane.label ?? null, command: pane.command ?? null, env: pane.env ?? null }))
+}
+
+/** Refuse a repository template that runs or sets anything, unless the caller allowed it. Called
+ * BEFORE any side effect, on the same bytes apply then builds from. */
+function assertRepoTemplateAllowed(resolved: ResolvedTemplate & { template: Template }, allowed: boolean | undefined) {
+	if (allowed || resolved.source !== 'repo') return
+	const panes = runnablePanes(resolved.template)
+	if (panes.length === 0) return
+	throw new CliError({
+		code: 'repo-template-not-allowed',
+		message: `template "${resolved.stem}" comes from the repository and sets commands or env; none were run`,
+		details: {
+			path: resolved.path,
+			// A detail row holds scalars only, so a pane's env travels as its JSON text.
+			panes: panes.map((pane) => ({ ...pane, env: pane.env && JSON.stringify(pane.env) })),
+		},
+		help: `review it with: cyber-mux template show ${resolved.stem}, then re-run with --allow-repo-commands`,
+		exitCode: exitCodes.error,
+	})
+}
+
+/** Text from a template, made safe to print at a terminal: no control or bidi characters survive. */
+function printable(value: unknown): string {
+	return JSON.stringify(value).replace(
+		/[\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g,
+		(c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`,
+	)
+}
+
+/**
+ * The picker's form of the same consent: show what a repository template would run and ask. Anything
+ * but `y`/`yes`, including a closed stream, declines.
+ */
+async function confirmRepoTemplate(deps: Deps, resolved: ResolvedTemplate & { template: Template }): Promise<boolean> {
+	const panes = runnablePanes(resolved.template)
+	if (panes.length === 0) return true
+	const listing = panes
+		.map((pane) =>
+			[
+				pane.command === null ? null : `command: ${printable(pane.command)}`,
+				pane.env === null ? null : `env: ${printable(pane.env)}`,
+			]
+				.filter((part) => part !== null)
+				.join('  '),
+		)
+		.map((line) => `  ${line}`)
+		.join('\n')
+	const prompt = deps.prompt()
+	try {
+		const line = await prompt.ask(
+			`"${resolved.stem}" comes from the repository (${tildify(resolved.path)}) and would run:\n${listing}\nRun it? [y/N] `,
+		)
+		return /^y(es)?$/i.test(line?.trim() ?? '')
+	} finally {
+		prompt.close()
+	}
 }
 
 /**
@@ -1088,10 +1163,16 @@ function describeSlot(slot: EditSlot, field: EditField): string {
  */
 function openNamedTemplate(
 	deps: Deps,
-	target: { name?: string; file?: string },
-	opts: { cwd: string; at: MuxPlacement | undefined; label: string | undefined },
+	resolved: ResolvedTemplate & { template: Template },
+	opts: {
+		cwd: string
+		at: MuxPlacement | undefined
+		label: string | undefined
+		allowRepoCommands: boolean | undefined
+	},
 ): Answer {
-	const { template } = resolveTemplate(deps, target)
+	assertRepoTemplateAllowed(resolved, opts.allowRepoCommands)
+	const { template } = resolved
 	const a = adapter(deps)
 	try {
 		return manifestAnswer(
@@ -1121,7 +1202,7 @@ function pickerNeedsName(message: string, exitCode: number): CliError {
 }
 
 /** What the picker ended with: a file to open, or a plain-text ending that opens nothing. */
-type Picked = { file: string } | { ended: true }
+type Picked = { file: string; source: TemplateSource } | { ended: true }
 
 /** A friendly ending: one plain line on stdout in every format (like the edit walk, a human is reading),
  * nothing opened, exit 0 unless the caller sets another. */
@@ -1199,13 +1280,13 @@ async function pickTemplate(deps: Deps): Promise<Picked> {
 				const interrupted = prompt.interrupted?.() === true
 				return endedWith('\nCancelled.', interrupted ? 130 : undefined)
 			}
-			if (line === '' && def !== undefined) return { file: entries[def]!.path }
+			if (line === '' && def !== undefined) return { file: entries[def]!.path, source: entries[def]!.source }
 			const byNumber = /^\d+$/.test(line) ? entries[Number(line) - 1] : undefined
 			const choice =
 				byNumber ??
 				entries.find((e) => e.path === line || tildify(e.path) === line) ??
 				entries.find((e) => e.name === line)
-			if (choice) return { file: choice.path }
+			if (choice) return { file: choice.path, source: choice.source }
 			question = `"${line}" is not one of the templates. Open which (number, name, or path)${hint}? `
 		}
 	} finally {
@@ -1226,12 +1307,23 @@ function templateOpenCommand(deps: Deps): MuxCommand {
 			cwd: { description: 'Working directory for the new space', type: ct.string().optional(), default: process.cwd() },
 			at: AT_OPTION,
 			label: LABEL_OPTION,
+			'allow-repo-commands': ALLOW_REPO_COMMANDS_OPTION,
 		},
-		async run({ name, cwd = process.cwd(), at, label }) {
-			const opts = { cwd, at: at as MuxPlacement | undefined, label }
-			if (name !== undefined) return openNamedTemplate(deps, { name }, opts)
+		async run({ name, cwd = process.cwd(), at, label, ...rest }) {
+			const opts = { cwd, at: at as MuxPlacement | undefined, label, allowRepoCommands: rest['allow-repo-commands'] }
+			if (name !== undefined) return openNamedTemplate(deps, resolveTemplate(deps, { name }), opts)
 			const picked = await pickTemplate(deps)
-			return 'ended' in picked ? undefined : openNamedTemplate(deps, { file: picked.file }, opts)
+			if ('ended' in picked) return undefined
+			// The pick is read by path, so the listing's source is what says whose file it is.
+			const resolved = { ...resolveTemplate(deps, { file: picked.file }), source: picked.source }
+			if (resolved.source === 'repo' && !opts.allowRepoCommands) {
+				if (!(await confirmRepoTemplate(deps, resolved))) {
+					process.stderr.write('Cancelled.\n')
+					return undefined
+				}
+				opts.allowRepoCommands = true
+			}
+			return openNamedTemplate(deps, resolved, opts)
 		},
 	})
 }
@@ -1326,6 +1418,7 @@ function openCommand(deps: Deps): MuxCommand {
 		options: {
 			launch: { description: 'Command line to run in the new pane', type: ct.string().optional() },
 			template: TEMPLATE_OPTION,
+			'allow-repo-commands': ALLOW_REPO_COMMANDS_OPTION,
 			cwd: { description: 'Working directory for the new pane', type: ct.string().optional(), default: process.cwd() },
 			at: AT_OPTION,
 			env: ENV_OPTION,
@@ -1344,7 +1437,12 @@ function openCommand(deps: Deps): MuxCommand {
 				if (!canFloatPanes(backend)) throw floatingUnsupported(new FloatingPanesUnsupportedError(backend.name))
 			}
 			if (opts.template) {
-				return openNamedTemplate(deps, { name: opts.template }, { cwd: opts.cwd, at: opts.at, label: opts.label })
+				return openNamedTemplate(deps, resolveTemplate(deps, { name: opts.template }), {
+					cwd: opts.cwd,
+					at: opts.at,
+					label: opts.label,
+					allowRepoCommands: rest['allow-repo-commands'],
+				})
 			}
 			const a = adapter(deps)
 			const t = a.open(deps.exec, {
@@ -2047,6 +2145,7 @@ function worktreeAddCommand(deps: Deps): MuxCommand {
 				type: ct.string().optional(),
 			},
 			template: TEMPLATE_OPTION,
+			'allow-repo-commands': ALLOW_REPO_COMMANDS_OPTION,
 			at: AT_OPTION,
 			env: ENV_OPTION,
 			label: LABEL_OPTION,
@@ -2064,7 +2163,9 @@ function worktreeAddCommand(deps: Deps): MuxCommand {
 				// The primary flow this feature exists for. Resolve and validate FIRST: a typo in a
 				// template name, or a template that sets a cwd, must not leave a worktree behind.
 				if (opts.template) {
-					const { template } = resolveTemplate(deps, { name: opts.template })
+					const resolved = resolveTemplate(deps, { name: opts.template })
+					assertRepoTemplateAllowed(resolved, opts['allow-repo-commands'])
+					const { template } = resolved
 					const path = opts.path ?? (await nextSlotPath(deps.exec, primaryRoot))
 					const a = adapter(deps)
 					// No `launch`: the worktree's workspace opens blank and its root pane becomes the

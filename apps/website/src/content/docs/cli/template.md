@@ -9,6 +9,10 @@ template schema and resolution rules. There is deliberately no `template apply` 
 `open` and [`worktree add`/`worktree open`](/cyber-mux/cli/worktree/) already do, told to build N
 panes instead of one via `--template`.
 
+To apply a repository template that sets a `command` or `env`, pass `--allow-repo-commands` to
+`template open`, `open --template` or `worktree add --template`. See
+[Repository templates need your consent](/cyber-mux/concepts/templates/#repository-templates-need-your-consent).
+
 ## `cyber-mux template list`
 
 Every template resolvable from here, with its source and pane count. Table columns: `name`,

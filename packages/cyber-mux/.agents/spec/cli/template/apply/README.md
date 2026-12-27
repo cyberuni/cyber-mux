@@ -54,6 +54,15 @@ shape — earns its own node here.
   empty by construction — for a single-tree template and a tabs template alike. `--label` defaults to
   the template name.
 
+- **Consent for a repository template** — resolution prefers the repo template, which arrives with a
+  checkout, so applying one that sets a `command` or `env` on any pane needs
+  `--allow-repo-commands` on `open --template`, `worktree add --template` or `template open`. Without
+  it the call fails with `repo-template-not-allowed`, exit 1, listing what would have run, before any
+  region is opened or worktree created. `env` counts because a variable can run code as a shell
+  starts. The `template open` picker shows the same list and asks, declining on anything but `y` or
+  `yes`. Consent is per call and is not stored. User templates and repo templates that set neither
+  field need none.
+
 - **The manifest — `--format json`** — the whole handoff. It reports every pane apply created as
   `(label, pane, dir, command, tab)`, plus the `template`, the injected `cwd`, and the `workspace`.
   The `workspace` field carries the real workspace the region opened in **where the backend has a
