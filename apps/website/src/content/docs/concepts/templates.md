@@ -38,6 +38,22 @@ declares.
 A walk that fails partway reports what it **built** and exits `1` — it never rolls back. Killing
 panes is not obviously safer than a half-built template the caller can see and finish by hand.
 
+## Repository templates need your consent
+
+A template under the repository's `.cyber-mux/templates/` arrives with the checkout, so cyber-mux does
+not run it on its name alone. When such a template sets a `command` or an `env` on any pane, applying
+it fails with `repo-template-not-allowed` before anything is opened or any worktree is created. The
+error lists what the template would run. Review it with `cyber-mux template show <name>`, then re-run
+with `--allow-repo-commands`:
+
+```sh
+cyber-mux open --template pool-4 --allow-repo-commands
+```
+
+The `template open` picker shows the same list and asks `Run it? [y/N]` instead. Consent is not
+remembered: each call asks again. A repository template that sets neither `command` nor `env`, and any
+template in your user directory, applies without the flag.
+
 ## Capturing a pool: `template save`
 
 `template save <name> --from <pane> [--workspace]` captures an already-open pool as a reusable

@@ -98,6 +98,12 @@ Feature: template apply — resolve a template and build the panes it describes
       | ../sibling              |
       | packages/../../outside  |
 
+  @id:apply-dir-control-characters-refused
+  Scenario: a dir holding a control character is refused
+    Given a pane node whose dir holds a control character
+    When the template is validated
+    Then it exits 1 naming that pane's JSON path
+
   @id:apply-dir-relative-accepted
   Scenario: a relative dir under the target is accepted
     Given a pane node whose dir is services/api/logs

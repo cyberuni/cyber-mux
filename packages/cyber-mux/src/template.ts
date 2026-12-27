@@ -296,7 +296,11 @@ function validatePaneFields(pane: unknown, path: string, errors: string[]): void
 
 	if (p['dir'] !== undefined) {
 		if (typeof p['dir'] !== 'string' || p['dir'] === '') errors.push(`${path}.dir: must be a non-empty string`)
-		else if (dirEscapes(p['dir'])) {
+		else if (/\p{Cc}/u.test(p['dir'])) {
+			// Some routes type a `cd` into the pane, where a terminal acts on a control character no
+			// quoting can stop.
+			errors.push(`${path}.dir: must not contain control characters`)
+		} else if (dirEscapes(p['dir'])) {
 			errors.push(`${path}.dir: must be a relative subdirectory under the apply-time target — "${p['dir']}" escapes it`)
 		}
 	}

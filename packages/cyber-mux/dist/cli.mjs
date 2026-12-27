@@ -8304,6 +8304,16 @@ const TMUX_WORKSPACE_GROUP_OPTION = "@cm_ws";
 */
 const TMUX_TAB_NAME_OPTION = "@cm_tab";
 /**
+* Make a value tmux would format-expand mean only itself. `-c`, `new-window -n`, `rename-window` and
+* `select-pane -T` are expanded as formats, so `#(…)` in any of them runs a shell command (verified on
+* 3.7c with a client attached; without one the job may not start, which hides it). A template supplies
+* these through `dir` and `label`. Doubling `#` is the format language's escape; a `#[` style run is
+* left alone, since it runs nothing and tmux keeps both halves of a doubled one.
+*/
+function literal(value) {
+	return value.replace(/#+(?![#[])/g, (run) => run + run);
+}
+/**
 * `-u`, led on EVERY tmux invocation this adapter makes.
 *
 * tmux(1): "-u  Write UTF-8 output to the terminal even if the first environment variable of LC_ALL,
@@ -8414,7 +8424,7 @@ const tmuxMuxAdapter = withJumpHistory({
 			...opts.from ? ["-t", opts.from.id] : [],
 			...env,
 			"-c",
-			opts.cwd,
+			literal(opts.cwd),
 			"-P",
 			"-F",
 			format
@@ -8424,7 +8434,7 @@ const tmuxMuxAdapter = withJumpHistory({
 			"-d",
 			...env,
 			"-c",
-			opts.cwd,
+			literal(opts.cwd),
 			"-P",
 			"-F",
 			format
@@ -8440,13 +8450,13 @@ const tmuxMuxAdapter = withJumpHistory({
 				...size,
 				...env,
 				"-c",
-				opts.cwd,
+				literal(opts.cwd),
 				"-P",
 				"-F",
 				format
 			];
 		}
-		if (window && opts.label) args.splice(1, 0, "-n", opts.label);
+		if (window && opts.label) args.splice(1, 0, "-n", literal(opts.label));
 		const out = runTmux(exec, args);
 		if (!out) throw new Error(withReason(exec, `tmux ${args[0]} failed`));
 		const [pane, windowId] = splitOpenReport(out, args[0]);
@@ -8465,7 +8475,7 @@ const tmuxMuxAdapter = withJumpHistory({
 				"rename-window",
 				"-t",
 				target.id,
-				name
+				literal(name)
 			]);
 			return;
 		}
@@ -8474,7 +8484,7 @@ const tmuxMuxAdapter = withJumpHistory({
 			"-t",
 			target.id,
 			"-T",
-			name
+			literal(name)
 		]);
 	},
 	group(exec, target, group, name) {
@@ -12251,6 +12261,7 @@ function validatePaneFields(pane, path, errors) {
 	}
 	if (p["dir"] !== void 0) {
 		if (typeof p["dir"] !== "string" || p["dir"] === "") errors.push(`${path}.dir: must be a non-empty string`);
+		else if (/\p{Cc}/u.test(p["dir"])) errors.push(`${path}.dir: must not contain control characters`);
 		else if (dirEscapes(p["dir"])) errors.push(`${path}.dir: must be a relative subdirectory under the apply-time target — "${p["dir"]}" escapes it`);
 	}
 }
@@ -13610,6 +13621,63 @@ const TEMPLATE_OPTION = {
 	conflicts: ["launch", "env"]
 };
 /**
+* The consent a repository-supplied template needs before its `command` or `env` reaches a shell.
+* Those files arrive with a checkout, so opening one by name must not be enough to run them. `env`
+* counts: a variable like `BASH_ENV` or `PROMPT_COMMAND` runs code as the shell starts.
+*/
+const ALLOW_REPO_COMMANDS_OPTION = {
+	description: "Run the commands and env of a template from the repository's .cyber-mux/templates",
+	type: t.boolean().optional()
+};
+/** Every pane of a template that would run or set something, across every tab. */
+function runnablePanes(template) {
+	return (template.tabs ?? [template]).flatMap((tree) => collectPanes(resolveTree(tree))).filter((pane) => pane.command || Object.keys(pane.env ?? {}).length > 0).map((pane) => ({
+		label: pane.label ?? null,
+		command: pane.command ?? null,
+		env: pane.env ?? null
+	}));
+}
+/** Refuse a repository template that runs or sets anything, unless the caller allowed it. Called
+* BEFORE any side effect, on the same bytes apply then builds from. */
+function assertRepoTemplateAllowed(resolved, allowed) {
+	if (allowed || resolved.source !== "repo") return;
+	const panes = runnablePanes(resolved.template);
+	if (panes.length === 0) return;
+	throw new CliError({
+		code: "repo-template-not-allowed",
+		message: `template "${resolved.stem}" comes from the repository and sets commands or env; none were run`,
+		details: {
+			path: resolved.path,
+			panes: panes.map((pane) => ({
+				...pane,
+				env: pane.env && JSON.stringify(pane.env)
+			}))
+		},
+		help: `review it with: cyber-mux template show ${resolved.stem}, then re-run with --allow-repo-commands`,
+		exitCode: exitCodes.error
+	});
+}
+/** Text from a template, made safe to print at a terminal: no control or bidi characters survive. */
+function printable(value) {
+	return JSON.stringify(value).replace(/[\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+}
+/**
+* The picker's form of the same consent: show what a repository template would run and ask. Anything
+* but `y`/`yes`, including a closed stream, declines.
+*/
+async function confirmRepoTemplate(deps, resolved) {
+	const panes = runnablePanes(resolved.template);
+	if (panes.length === 0) return true;
+	const listing = panes.map((pane) => [pane.command === null ? null : `command: ${printable(pane.command)}`, pane.env === null ? null : `env: ${printable(pane.env)}`].filter((part) => part !== null).join("  ")).map((line) => `  ${line}`).join("\n");
+	const prompt = deps.prompt();
+	try {
+		const line = await prompt.ask(`"${resolved.stem}" comes from the repository (${tildify(resolved.path)}) and would run:\n${listing}\nRun it? [y/N] `);
+		return /^y(es)?$/i.test(line?.trim() ?? "");
+	} finally {
+		prompt.close();
+	}
+}
+/**
 * A required flag the caller left out — a usage error (exit 2), the fix is to add it. clibuilder
 * validates only the options that were PASSED, so a mandatory one is checked here, before anything runs.
 */
@@ -14259,8 +14327,9 @@ function describeSlot(slot, field) {
 * so the picker cannot drift from what the flag does. Resolves and validates BEFORE touching a
 * backend, so an unresolvable name opens nothing.
 */
-function openNamedTemplate(deps, target, opts) {
-	const { template } = resolveTemplate(deps, target);
+function openNamedTemplate(deps, resolved, opts) {
+	assertRepoTemplateAllowed(resolved, opts.allowRepoCommands);
+	const { template } = resolved;
 	const a = adapter(deps);
 	try {
 		return manifestAnswer(openTemplate(deps.exec, a, template, {
@@ -14343,9 +14412,15 @@ async function pickTemplate(deps) {
 		for (;;) {
 			const line = (await prompt.ask(question))?.trim();
 			if (line === void 0) return endedWith("\nCancelled.", prompt.interrupted?.() === true ? 130 : void 0);
-			if (line === "" && def !== void 0) return { file: entries[def].path };
+			if (line === "" && def !== void 0) return {
+				file: entries[def].path,
+				source: entries[def].source
+			};
 			const choice = (/^\d+$/.test(line) ? entries[Number(line) - 1] : void 0) ?? entries.find((e) => e.path === line || tildify(e.path) === line) ?? entries.find((e) => e.name === line);
-			if (choice) return { file: choice.path };
+			if (choice) return {
+				file: choice.path,
+				source: choice.source
+			};
 			question = `"${line}" is not one of the templates. Open which (number, name, or path)${hint}? `;
 		}
 	} finally {
@@ -14375,17 +14450,31 @@ function templateOpenCommand(deps) {
 				default: process.cwd()
 			},
 			at: AT_OPTION,
-			label: LABEL_OPTION
+			label: LABEL_OPTION,
+			"allow-repo-commands": ALLOW_REPO_COMMANDS_OPTION
 		},
-		async run({ name, cwd = process.cwd(), at, label }) {
+		async run({ name, cwd = process.cwd(), at, label, ...rest }) {
 			const opts = {
 				cwd,
 				at,
-				label
+				label,
+				allowRepoCommands: rest["allow-repo-commands"]
 			};
-			if (name !== void 0) return openNamedTemplate(deps, { name }, opts);
+			if (name !== void 0) return openNamedTemplate(deps, resolveTemplate(deps, { name }), opts);
 			const picked = await pickTemplate(deps);
-			return "ended" in picked ? void 0 : openNamedTemplate(deps, { file: picked.file }, opts);
+			if ("ended" in picked) return void 0;
+			const resolved = {
+				...resolveTemplate(deps, { file: picked.file }),
+				source: picked.source
+			};
+			if (resolved.source === "repo" && !opts.allowRepoCommands) {
+				if (!await confirmRepoTemplate(deps, resolved)) {
+					process.stderr.write("Cancelled.\n");
+					return;
+				}
+				opts.allowRepoCommands = true;
+			}
+			return openNamedTemplate(deps, resolved, opts);
 		}
 	});
 }
@@ -14475,6 +14564,7 @@ function openCommand(deps) {
 				type: t.string().optional()
 			},
 			template: TEMPLATE_OPTION,
+			"allow-repo-commands": ALLOW_REPO_COMMANDS_OPTION,
 			cwd: {
 				description: "Working directory for the new pane",
 				type: t.string().optional(),
@@ -14495,10 +14585,11 @@ function openCommand(deps) {
 				const backend = adapter(deps);
 				if (!canFloatPanes(backend)) throw floatingUnsupported(new FloatingPanesUnsupportedError(backend.name));
 			}
-			if (opts.template) return openNamedTemplate(deps, { name: opts.template }, {
+			if (opts.template) return openNamedTemplate(deps, resolveTemplate(deps, { name: opts.template }), {
 				cwd: opts.cwd,
 				at: opts.at,
-				label: opts.label
+				label: opts.label,
+				allowRepoCommands: rest["allow-repo-commands"]
 			});
 			const a = adapter(deps);
 			const t = a.open(deps.exec, {
@@ -15215,6 +15306,7 @@ function worktreeAddCommand(deps) {
 				type: t.string().optional()
 			},
 			template: TEMPLATE_OPTION,
+			"allow-repo-commands": ALLOW_REPO_COMMANDS_OPTION,
 			at: AT_OPTION,
 			env: ENV_OPTION,
 			label: LABEL_OPTION
@@ -15229,7 +15321,9 @@ function worktreeAddCommand(deps) {
 				};
 				const primaryRoot = await primaryCheckout(deps.exec);
 				if (opts.template) {
-					const { template } = resolveTemplate(deps, { name: opts.template });
+					const resolved = resolveTemplate(deps, { name: opts.template });
+					assertRepoTemplateAllowed(resolved, opts["allow-repo-commands"]);
+					const { template } = resolved;
 					const path = opts.path ?? await nextSlotPath(deps.exec, primaryRoot);
 					const a = adapter(deps);
 					const opened = addAndOpenWorktree(deps.exec, a, {

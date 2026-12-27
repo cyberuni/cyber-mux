@@ -65,7 +65,7 @@ read from, or self-identify by.
 | `cyber-mux close` | Close a pane |
 | `cyber-mux list` / `exists` | Enumerate live panes / probe whether one is still live |
 | `cyber-mux worktree` | Git worktree helpers for spawning and tearing down a session |
-| `cyber-mux template` | Manage named templates (apply one with `open`/`worktree --template`) |
+| `cyber-mux template` | Manage named templates (apply one with `open`/`worktree --template`; a repository template with commands needs `--allow-repo-commands`) |
 | `cyber-mux agent` | Inspect and wait on a pane's agent-lifecycle state |
 
 Full reference: <https://cyberuni.github.io/cyber-mux/>

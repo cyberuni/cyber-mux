@@ -11,7 +11,7 @@ backend bound one (`null` otherwise).
 **Usage**
 
 ```bash
-cyber-mux open [--launch <cmd>] [--template <name>] [--cwd <path>] \
+cyber-mux open [--launch <cmd>] [--template <name>] [--allow-repo-commands] [--cwd <path>] \
   [--at <placement>] [--env <KEY=VALUE>...] [--label <name>]
 ```
 
@@ -19,6 +19,8 @@ cyber-mux open [--launch <cmd>] [--template <name>] [--cwd <path>] \
 - `--template <name>` — build a whole named pool in the opened space instead of a single pane, from a
   resolvable [template](/cyber-mux/concepts/templates/). Resolved and validated **before**
   anything opens, so a typo in the name leaves nothing behind. Conflicts with both `--launch` and
+- `--allow-repo-commands` — required to apply a repository template that sets a `command` or `env`; see
+  [Templates](/cyber-mux/concepts/templates/#repository-templates-need-your-consent).
 `--env` (a template owns everything in the panes it declares); rejected as a usage error (exit 2) if
   combined with either.
 - `--cwd <path>` — working directory for the new pane; defaults to the caller's own `cwd`.

@@ -139,6 +139,11 @@ describe('spec:cyber-mux/template/apply', () => {
 			expect(errors[0]).toContain('panes[1].dir')
 		})
 
+		it.each(['a\u0003b', 'a\nb', 'a\u007fb'])('apply-dir-control-characters-refused', (dir) => {
+			const errors = validateTemplate({ name: 'render-farm', panes: [{ dir }] }, 'render-farm')
+			expect(errors).toEqual(['panes[0].dir: must not contain control characters'])
+		})
+
 		it('apply-dir-relative-accepted', () => {
 			expect(
 				validateTemplate({ name: 'render-farm', panes: [{ label: 'gpu', dir: 'services/api/logs' }] }, 'render-farm'),

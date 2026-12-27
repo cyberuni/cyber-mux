@@ -17,7 +17,7 @@ Create a git worktree, and open it when given a placement.
 
 ```bash
 cyber-mux worktree add --branch <branch> [--path <path>] [--base <ref>] \
-  [--launch <cmd>] [--template <name>] [--at <placement>] \
+  [--launch <cmd>] [--template <name>] [--allow-repo-commands] [--at <placement>] \
   [--env <KEY=VALUE>...] [--label <name>]
 ```
 
@@ -30,6 +30,8 @@ cyber-mux worktree add --branch <branch> [--path <path>] [--base <ref>] \
   bind a worktree to (asking for something *in* a pane is asking for the pane).
 - `--template <name>` — same rules as [`open --template`](/cyber-mux/cli/open/): resolved and validated
   before the worktree is created, and conflicts with `--launch`/`--env`.
+- `--allow-repo-commands` — required to apply a repository template that sets a `command` or `env`; see
+  [Templates](/cyber-mux/concepts/templates/#repository-templates-need-your-consent).
 - `--label <name>` — names the opened workspace (see `open`'s label table). Without it, herdr labels the
   workspace after the checkout path's **basename**, such as `my-app-2`, not the branch.
 

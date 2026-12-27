@@ -107,6 +107,11 @@ a target directory supplied at apply time:
   from every worktree. A name is `[a-z0-9][a-z0-9-]*` and must equal the file's stem, so a name can
   never traverse out of the templates directory.
 
+- **Winning resolution is not consent to run** — a repo template arrives with a checkout, so the
+  command line applies its `command` and `env` only when the caller says so. The rule belongs to the
+  CLI surface and is specified in [`cli/template/apply/`](../../cli/template/apply/README.md); the
+  library walk applies whatever template its caller hands it.
+
 - **A workspace is tabs of panes, so a template says tabs** — `root` and `panes` each describe **one
   tab's worth** of structure, which is where v1 stopped. `tabs: [...]` is the two-level form: a
   workspace of N tabs, each carrying its own pane tree **in the very same shape** a top-level `root`
@@ -413,6 +418,7 @@ reaching it.
 |---|---|---|
 | V2 a `cwd` anywhere in the template | the `cwd` sits on a pane node | `a template that sets cwd fails validation naming --cwd and dir` |
 | V3 `dir` absolute or escaping | absolute, `..`, and an embedded escape | `dir must be a relative subdirectory that cannot escape the target` |
+| V3 `dir` holds a control character | a newline, Ctrl-C or DEL | `a dir holding a control character is refused` |
 | V4 `dir` relative under the target | a nested subdirectory | `a relative dir under the target is accepted` |
 | V5 `ratio` degenerate or out of range | 0, 1, negative, above 1 | `a degenerate or out-of-range ratio is a mistake, not an intent` |
 | V6 a label repeats | two pane nodes in one tree | `two panes may share a label, because a label is a name rather than a key` |
