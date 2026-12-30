@@ -39,7 +39,9 @@ function isFile(file, mode) {
 
 /**
  * Choose how to run cyber-mux: the copy the build step installed into the plugin folder, else
- * `cyber-mux` on PATH, else `npx -y cyber-mux@<pinned>`.
+ * `cyber-mux` on PATH, else `npx -y --prefix=<plugin root> cyber-mux@<pinned>`. Without `--prefix`,
+ * npx in a pnpm workspace root that has cyber-mux as a nested dependency skips the download and
+ * fails with `cyber-mux: not found`. The working directory is unchanged.
  * @param {{
  *   pluginRoot: string
  *   pinned: string
@@ -57,7 +59,7 @@ export function resolveRunner({ pluginRoot, pinned, path, exists = isFile }) {
 			return { kind: 'path', command: 'cyber-mux', args: [] }
 		}
 	}
-	return { kind: 'npx', command: 'npx', args: ['-y', `cyber-mux@${pinned}`] }
+	return { kind: 'npx', command: 'npx', args: ['-y', `--prefix=${pluginRoot}`, `cyber-mux@${pinned}`] }
 }
 
 /**

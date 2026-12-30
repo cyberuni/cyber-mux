@@ -26,7 +26,7 @@ herdr plugin link packages/herdr-plugin
 ```
 
 `herdr plugin link` skips build steps, so the launcher falls back to `cyber-mux` on `PATH`, then to
-`npx -y cyber-mux@<pinned>`.
+`npx -y --prefix=<plugin folder> cyber-mux@<pinned>`.
 
 ## Bind a key
 
@@ -124,5 +124,5 @@ then returns across them. It needs no setup and no key.
 The launcher resolves the pane under the action: `HERDR_PANE_ID`, or for a popup (which gets none)
 the `focused_pane_id` in `HERDR_PLUGIN_CONTEXT_JSON`. It runs cyber-mux with that pane as
 `CYBER_MUX_PANE` and `CYBER_MUX=herdr`, using the copy the build step installed, else `cyber-mux` on
-`PATH`, else `npx -y cyber-mux@<pinned>`. The pinned version always equals the published
+`PATH`, else `npx -y --prefix=<plugin folder> cyber-mux@<pinned>`. The pinned version always equals the published
 `cyber-mux` package version.

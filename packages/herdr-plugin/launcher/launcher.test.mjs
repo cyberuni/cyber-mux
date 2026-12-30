@@ -41,8 +41,12 @@ describe('resolveRunner', () => {
 			args: [],
 		})
 	})
-	it('falls back to npx at the pinned version', () => {
-		expect(resolveRunner(options([]))).toEqual({ kind: 'npx', command: 'npx', args: ['-y', 'cyber-mux@1.2.3'] })
+	it('falls back to npx at the pinned version, with the plugin root as its prefix', () => {
+		expect(resolveRunner(options([]))).toEqual({
+			kind: 'npx',
+			command: 'npx',
+			args: ['-y', '--prefix=/plugin', 'cyber-mux@1.2.3'],
+		})
 	})
 	it('checks the installed file is readable and PATH entries executable', () => {
 		const modes = []
@@ -71,8 +75,9 @@ describe('run', () => {
 		expect(status).toBe(0)
 		expect(calls).toHaveLength(1)
 		expect(calls[0].command).toBe('npx')
-		expect(calls[0].args).toEqual(['-y', 'cyber-mux@1.2.3', 'focus', '--back'])
+		expect(calls[0].args).toEqual(['-y', '--prefix=/plugin', 'cyber-mux@1.2.3', 'focus', '--back'])
 		expect(calls[0].options.env).toMatchObject({ CYBER_MUX: 'herdr', CYBER_MUX_PANE: 'w1:p2' })
+		expect(calls[0].options.cwd).toBeUndefined()
 	})
 	it('uses the context JSON pane for a popup', () => {
 		let env
