@@ -71,6 +71,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"devDependencies": {
+		"@repobuddy/vitest": "3.1.0",
 		"@types/node": "^24.10.1",
 		"clibuilder": "^12.2.0",
 		"tsdown": "^0.23.0",

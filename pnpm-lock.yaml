@@ -259,6 +259,9 @@ importers:
         specifier: ^2.27.0
         version: 2.27.0(clibuilder@12.4.1(js-yaml@4.3.3))
     devDependencies:
+      '@repobuddy/vitest':
+        specifier: 3.1.0
+        version: 3.1.0(typescript@6.0.3)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))
       '@types/node':
         specifier: ^24.10.1
         version: 24.19.5
@@ -1286,6 +1289,18 @@ packages:
     peerDependencies:
       '@biomejs/biome': '>= 2.6.0'
 
+  '@repobuddy/test@1.1.3':
+    resolution: {integrity: sha512-NAZ+U8a4Xx0SErJgTI0aSr6On5JFbbpza5X8nqDOiHC06Ojzb4izNv7F7Qf3s9MUkX93dLBV4J+n4Ymy1arCLA==}
+
+  '@repobuddy/vitest@3.1.0':
+    resolution: {integrity: sha512-/MM35JsyP3MQxh+Ul2cdJzegH8iMFFxrOFjQ64wssQsGwe1p7wOxK0PkxP7/FdOBiidlVIqn/WcuHY1pKsF75Q==}
+    peerDependencies:
+      '@vitest/browser-playwright': ^5.0.0
+      vitest: ^5.0.0
+    peerDependenciesMeta:
+      '@vitest/browser-playwright':
+        optional: true
+
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -1789,6 +1804,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  acorn@8.19.2:
+    resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
+    engines: {node: '>=0.4.0'}
+    hasBin: true
+
   ajv-draft-04@1.0.0:
     resolution: {integrity: sha512-mv00Te6nmYbRp5DCwclxtt7yV/joXJPGS7nM+97GdxvuttCOfgI3K4U25zboyeX0O+myI8ERluxQe5wljMmVIw==}
     peerDependencies:
@@ -1839,6 +1859,10 @@ packages:
   assertion-error@2.0.1:
     resolution: {integrity: sha512-Izi8RQcffqCeNVgFigKli1ssklIbpHnCYc6AknXGYoB6grJqyeby7jv12JUQgmTAnIDnbck1uxksT4dzN3PWBA==}
     engines: {node: '>=12'}
+
+  assertron@11.7.3:
+    resolution: {integrity: sha512-O2Fe3VTWlXA7XPd7VuUduWR/y523ct1WhGmGwRqT3OX+gNZkQSS0lf2tsMjdBUt1VABZ1dW7MaPr+afbKaFSkg==}
+    engines: {node: '>=20'}
 
   astro-expressive-code@0.44.4:
     resolution: {integrity: sha512-TxdQ/E1xP7P6gq9Z5XHuLNpWzgOP2xz7aKyW3w2FDkIOkXbcyXh/C7of7E+NYIX3Ws2Oq+Aaliuwy/ewavH+UQ==}
@@ -2305,6 +2329,13 @@ packages:
     resolution: {integrity: sha512-+Pgi+vMuUNkJyExiMBt5IlFoMyKnr5zhJ4Uspz58WOhBF5QoIZkFyNHIbBAtHwzVAgk5RtndVNsDRN61/mmDqg==}
     engines: {node: '>=12'}
 
+  is-promise@4.0.0:
+    resolution: {integrity: sha512-hvpoI6korhJMnej285dSg6nu1+e6uxs7zG3BYAm5byqDsgJNWwxzM6z6iZiAgQR4TJ30JmBTOwqZUw3WlyH3AQ==}
+
+  iso-error@7.0.2:
+    resolution: {integrity: sha512-pIBORNk2vU3oXVYNGHv7XtuZywN7DA4h9fHFGUisjonOKKruDmqepPsekCHbFp0uNAAUwUVTLZb/+fngfAevag==}
+    engines: {node: '>= 20'}
+
   jiti@2.7.0:
     resolution: {integrity: sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ==}
     hasBin: true
@@ -2613,6 +2644,9 @@ packages:
   path-browserify@1.0.1:
     resolution: {integrity: sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g==}
 
+  path-equal@1.2.9:
+    resolution: {integrity: sha512-Haq/ZQIRQUOJVlfJmGO40pNo0PGwXWsoPlxM4k1cMtEFUZFT30gnwWbAGLqqqOAfQb8Nf9hFlhNXr+ahaNfrDw==}
+
   piccolore@0.1.3:
     resolution: {integrity: sha512-o8bTeDWjE086iwKrROaDf31K0qC/BENdm15/uH9usSC/uZjJOKb2YGiVHfLY4GhwsERiPI1jmwI2XrA7ACOxVw==}
 
@@ -2738,6 +2772,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
+  satisfier@5.4.7:
+    resolution: {integrity: sha512-cAgrCRQO+HRXMb8ROPDotKDRimXihNj14ZV0S3pV3APHEs0U3yiN0YhAMsFyb8jglbvHLYCot26kdaLdmL6/qQ==}
+
   satteri@0.10.5:
     resolution: {integrity: sha512-Ao1LKpAEa9Wdg0otgbVKViZHEq9ebdXe4DMrp3s9vQAU0HNIuHnFEuMuOcm0ZIXyV0Yzxj91NvhLpvXZJO/5ZQ==}
 
@@ -2820,6 +2857,9 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
+  tersify@4.0.9:
+    resolution: {integrity: sha512-ol/el85CNqFvoRRtn/lxltPf9YVuM+7GD5oJgVXoOOJB2Qtd10CPug9LQvbMdPDUCXqgPHtWkTErL406mWa8Yg==}
+
   tiny-inflate@1.0.3:
     resolution: {integrity: sha512-pkY1fj1cKHb2seWDy0B16HeWyczlJA9/WW3u3c4z/NiWDsO3DOU5D7nhTLE9CF0yXv/QZFY7sEJmj24dK+Rrqw==}
 
@@ -2894,6 +2934,15 @@ packages:
     resolution: {integrity: sha512-Gbr1JioMrSQDTDOsDiyTslb5SHtmsoG51U9N10umeX/in6wvQL0Ph978WyMR1e4nc6L9j/xPFLdq/wMJRuEHbw==}
     hasBin: true
 
+  type-plus@8.0.3:
+    resolution: {integrity: sha512-0uC6w43BvlHUpcaAOuYIx3vdKO2qPqcSFzVKfWoJTGGoBVYgVzSE/KgGwylvxAj0WCzrWx05M2XPkiXDcFqgHw==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      typescript: '>= 5.4.0'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
+
   typesafe-path@0.2.2:
     resolution: {integrity: sha512-OJabfkAg1WLZSqJAJ0Z6Sdt3utnbzr/jh+NAHoyWHJe8CMSy79Gm085094M9nvTPy22KzTVn5Zq5mbapCI/hPA==}
 
@@ -2952,6 +3001,10 @@ packages:
     resolution: {integrity: sha512-Pga5/o1R5FcayjQ/b1q6Zzqf7rv/scl7Z2W/pxrLjgsdMW23ZM1XtXOFs3k6exumfcf/baePaBp0MAXoq5RNSg==}
     engines: {node: '>=22'}
     hasBin: true
+
+  unpartial@1.0.8:
+    resolution: {integrity: sha512-LDZX3wrdUWQdVKLOgouW+fCqNfietx11UzdipDBRsnx1LWKBkv4FpA9OHVeSNz12STLk6oz07dgENEWnHyAgIg==}
+    engines: {node: '>= 20'}
 
   unstorage@1.17.6:
     resolution: {integrity: sha512-gjKtcmn/KwZuJZO9o2sc0esAQnhmTw0LviDHwevTXbJMYs0dRTp8ZEEWXHU0vTpzbN3cA0yxlTeyXssMp3zDqw==}
@@ -4248,6 +4301,19 @@ snapshots:
     dependencies:
       '@biomejs/biome': 2.6.11
 
+  '@repobuddy/test@1.1.3(typescript@6.0.3)':
+    dependencies:
+      assertron: 11.7.3(typescript@6.0.3)
+    transitivePeerDependencies:
+      - typescript
+
+  '@repobuddy/vitest@3.1.0(typescript@6.0.3)(vitest@5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)))':
+    dependencies:
+      '@repobuddy/test': 1.1.3(typescript@6.0.3)
+      vitest: 5.1.2(@types/node@24.19.5)(vite@8.4.2(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1))
+    transitivePeerDependencies:
+      - typescript
+
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true
 
@@ -4623,6 +4689,8 @@ snapshots:
   '@yuku-toolchain/win32-x64@0.30.2':
     optional: true
 
+  acorn@8.19.2: {}
+
   ajv-draft-04@1.0.0(ajv@8.20.0):
     optionalDependencies:
       ajv: 8.20.0
@@ -4660,6 +4728,17 @@ snapshots:
   aria-query@5.3.2: {}
 
   assertion-error@2.0.1: {}
+
+  assertron@11.7.3(typescript@6.0.3):
+    dependencies:
+      is-promise: 4.0.0
+      iso-error: 7.0.2
+      path-equal: 1.2.9
+      satisfier: 5.4.7
+      tersify: 4.0.9
+      type-plus: 8.0.3(typescript@6.0.3)
+    transitivePeerDependencies:
+      - typescript
 
   astro-expressive-code@0.44.4(astro@7.5.1(@types/node@24.19.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(yaml@2.9.1)):
     dependencies:
@@ -5206,6 +5285,10 @@ snapshots:
 
   is-plain-obj@4.1.0: {}
 
+  is-promise@4.0.0: {}
+
+  iso-error@7.0.2: {}
+
   jiti@2.7.0: {}
 
   jju@1.4.0: {}
@@ -5603,6 +5686,8 @@ snapshots:
 
   path-browserify@1.0.1: {}
 
+  path-equal@1.2.9: {}
+
   piccolore@0.1.3: {}
 
   picocolors@1.1.1: {}
@@ -5736,6 +5821,10 @@ snapshots:
       '@rolldown/binding-wasm32-wasi': 1.5.0
       '@rolldown/binding-win32-arm64-msvc': 1.5.0
       '@rolldown/binding-win32-x64-msvc': 1.5.0
+
+  satisfier@5.4.7:
+    dependencies:
+      tersify: 4.0.9
 
   satteri@0.10.5:
     dependencies:
@@ -5874,6 +5963,11 @@ snapshots:
 
   tapable@2.3.6: {}
 
+  tersify@4.0.9:
+    dependencies:
+      acorn: 8.19.2
+      unpartial: 1.0.8
+
   tiny-inflate@1.0.3: {}
 
   tinybench@6.2.5: {}
@@ -5935,6 +6029,12 @@ snapshots:
       '@turbo/linux-arm64': 2.11.14
       '@turbo/windows-64': 2.11.14
       '@turbo/windows-arm64': 2.11.14
+
+  type-plus@8.0.3(typescript@6.0.3):
+    dependencies:
+      unpartial: 1.0.8
+    optionalDependencies:
+      typescript: 6.0.3
 
   typesafe-path@0.2.2: {}
 
@@ -6004,6 +6104,8 @@ snapshots:
     dependencies:
       '@cyberuni/upx': 0.4.0
       rolldown: 1.5.0
+
+  unpartial@1.0.8: {}
 
   unstorage@1.17.6:
     dependencies:

@@ -6,6 +6,7 @@ import { defineConfig } from 'vitest/config'
 // Real-boundary tests (*.integration.test.ts) are opt-in only, via `pnpm test:integration`.
 export default defineConfig({
 	test: {
+		setupFiles: ['@repobuddy/vitest/setup/git'],
 		// `scripts/` holds the unshipped maintainer tooling (the per-adapter conformance runner); its
 		// decision core is unit-tested here with injected deps, so no multiplexer is needed.
 		include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
