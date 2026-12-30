@@ -1,0 +1,560 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-aywr2xan><head><meta name="robots" content="noindex"><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Multiplexers | cyber-mux</title><link rel="canonical" href="https://cyberuni.github.io/cyber-mux/pr-preview/pr-364/multiplexers/"/><link rel="sitemap" href="/cyber-mux/pr-preview/pr-364/sitemap-index.xml"/><link rel="shortcut icon" href="/cyber-mux/pr-preview/pr-364/img/logo.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.5.1"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Multiplexers"/><meta property="og:type" content="article"/><meta property="og:url" content="https://cyberuni.github.io/cyber-mux/pr-preview/pr-364/multiplexers/"/><meta property="og:locale" content="en"/><meta property="og:description" content="The multiplexers cyber-mux drives — tmux, herdr, WezTerm, Zellij, cmux, otty, and rmux — and how their differing feature sets map onto the one contract."/><meta property="og:site_name" content="cyber-mux"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="The multiplexers cyber-mux drives — tmux, herdr, WezTerm, Zellij, cmux, otty, and rmux — and how their differing feature sets map onto the one contract."/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/cyber-mux/pr-preview/pr-364/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/cyber-mux/pr-preview/pr-364/_astro/common.ygil5byt.css"><style>@layer starlight.components.icon{svg[data-astro-cid-aworpcse]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/cyber-mux/pr-preview/pr-364/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-aywr2xan><a class="sl-skip-link" href="#_top" data-astro-cid-6uejqo27>Skip to content</a><div class="page sl-flex" data-astro-cid-eawu32ib><header class="header" data-astro-cid-eawu32ib><div class="header" data-astro-cid-zgebaegq><div class="title-wrapper sl-flex" data-astro-cid-zgebaegq><a href="/cyber-mux/pr-preview/pr-364/" class="site-title sl-flex" data-astro-cid-ldwzpsoq><img class="light:sl-hidden print:hidden" alt="cyber-mux" src="/cyber-mux/pr-preview/pr-364/_astro/logo-dark.BjegbuBl.svg" width="128" height="128" data-astro-cid-ldwzpsoq><img class="dark:sl-hidden print:block" alt="cyber-mux" src="/cyber-mux/pr-preview/pr-364/_astro/logo-light.BiUfyszS.svg" width="128" height="128" data-astro-cid-ldwzpsoq><span translate="no" data-astro-cid-ldwzpsoq>cyber-mux</span></a></div><div class="sl-flex print:hidden" data-astro-cid-zgebaegq><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;}" data-astro-cid-nh6rjsio="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-nh6rjsio><svg data-astro-cid-nh6rjsio="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-nh6rjsio>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-nh6rjsio><kbd data-astro-cid-nh6rjsio>Ctrl</kbd><kbd data-astro-cid-nh6rjsio>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-nh6rjsio><div class="dialog-frame sl-flex" data-astro-cid-nh6rjsio><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-nh6rjsio>Cancel</button><div class="search-container" data-astro-cid-nh6rjsio><div id="starlight__search" data-astro-cid-nh6rjsio></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/cyber-mux/pr-preview/pr-364/_astro/Search.astro_astro_type_script_index_0_lang.Di_gh-fu.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-zgebaegq><div class="sl-flex social-icons" data-astro-cid-zgebaegq><a href="https://github.com/cyberuni/cyber-mux" rel="me" class="sl-flex" data-astro-cid-3laq64rm><span class="sr-only" data-astro-cid-3laq64rm>GitHub</span><svg data-astro-cid-3laq64rm="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-4fak3jvx="true"><label style="--sl-select-width: 6.25em" data-astro-cid-dfnf2ytf><span class="sr-only" data-astro-cid-dfnf2ytf>Select theme</span><span class="icon label-icon" data-astro-cid-dfnf2ytf><svg class="sl-theme-icon-dark" data-astro-cid-4fak3jvx="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-4fak3jvx="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-4fak3jvx="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-dfnf2ytf><option value="dark" data-astro-cid-dfnf2ytf>Dark</option><option value="light" data-astro-cid-dfnf2ytf>Light</option><option value="auto" selected data-astro-cid-dfnf2ytf>Auto</option></select><svg class="icon caret" data-astro-cid-dfnf2ytf="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-eawu32ib><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-dks7sj6i><svg class="open-menu" data-astro-cid-dks7sj6i="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-dks7sj6i="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-dks7sj6i>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-eawu32ib="true"><div class="sidebar-content sl-flex" data-astro-cid-eawu32ib><sl-sidebar-state-persist data-hash="0jka620" data-astro-cid-fp7s4n5r="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>Getting Started</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/getting-started/introduction/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Introduction</span></a></li></ul></details></li><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>Multiplexers</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/multiplexers/" aria-current="page" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Overview</span></a></li></ul></details></li><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>Concepts</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/detection/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Detection</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/workspace/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Workspace</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/tab/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Tab</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/pane/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Pane</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/worktrees/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Worktrees</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/templates/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Templates</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/concepts/axi/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>AXI</span></a></li></ul></details></li><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>CLI Reference</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Overview</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/doctor/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>doctor</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/mode/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>mode</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/open/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>open</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/send/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>send</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/submit/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>submit</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/read/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>read</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/wait/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>wait</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/focus/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>focus</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/close/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>close</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/list/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>list</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/exists/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>exists</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/agent/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>agent</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/worktree/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>worktree</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/cli/template/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>template</span></a></li></ul></details></li><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>Agent Plugin</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/plugin/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Overview</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/plugin/mux-skill/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>The mux skill</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/plugin/setup-tmux-skill/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>The setup-tmux skill</span></a></li></ul></details></li><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>herdr Plugin</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/plugin/herdr-plugin/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>The herdr plugin</span></a></li></ul></details></li><li data-astro-cid-6yit4ybz><details open data-astro-cid-6yit4ybz><summary data-astro-cid-6yit4ybz><span class="group-label" data-astro-cid-6yit4ybz><span class="large" data-astro-cid-6yit4ybz>Library API</span></span><svg class="caret" data-astro-cid-6yit4ybz="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="6"></sl-sidebar-restore><ul data-astro-cid-6yit4ybz><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Overview</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/mux-adapter/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>MuxAdapter</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/nudge/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>nudge</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/probe/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Detection</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/worktree/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Worktree</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/template/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Template</span></a></li><li data-astro-cid-6yit4ybz><a href="/cyber-mux/pr-preview/pr-364/api/agent/" data-astro-cid-6yit4ybz><span data-astro-cid-6yit4ybz>Agent</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-m26y2kkh><div class="social-icons" data-astro-cid-m26y2kkh><a href="https://github.com/cyberuni/cyber-mux" rel="me" class="sl-flex" data-astro-cid-3laq64rm><span class="sr-only" data-astro-cid-3laq64rm>GitHub</span><svg data-astro-cid-3laq64rm="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-4fak3jvx="true"><label style="--sl-select-width: 6.25em" data-astro-cid-dfnf2ytf><span class="sr-only" data-astro-cid-dfnf2ytf>Select theme</span><span class="icon label-icon" data-astro-cid-dfnf2ytf><svg class="sl-theme-icon-dark" data-astro-cid-4fak3jvx="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-4fak3jvx="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-4fak3jvx="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-dfnf2ytf><option value="dark" data-astro-cid-dfnf2ytf>Dark</option><option value="light" data-astro-cid-dfnf2ytf>Light</option><option value="auto" selected data-astro-cid-dfnf2ytf>Auto</option></select><svg class="icon caret" data-astro-cid-dfnf2ytf="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-aworpcse><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-eawu32ib><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-4bsmpzsx><aside class="right-sidebar-container print:hidden" data-astro-cid-4bsmpzsx><div class="right-sidebar" data-astro-cid-4bsmpzsx><div class="lg:sl-hidden" data-astro-cid-3jker45m><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-qx4hhhph="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-qx4hhhph><details id="starlight__mobile-toc" data-astro-cid-qx4hhhph><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-qx4hhhph><span class="toggle sl-flex" data-astro-cid-qx4hhhph>On this page<svg class="caret" data-astro-cid-qx4hhhph="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-aworpcse><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-qx4hhhph></span></summary><div class="dropdown" data-astro-cid-qx4hhhph><ul class="isMobile" style="--depth: 0;" data-astro-cid-symflrnt><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#_top" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#at-a-glance" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>At a glance</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-symflrnt><li style="--depth: 1;" data-astro-cid-symflrnt><a href="#reading-the-two-focus-rows" style="--depth: 1;" data-astro-cid-symflrnt><span style="--depth: 1;" data-astro-cid-symflrnt>Reading the two focus rows</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#tmux" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>tmux</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#rmux" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>rmux</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#herdr" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>herdr</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#wezterm-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>WezTerm (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#zellij-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>Zellij (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#the-common-shape" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>The common shape</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#cmux-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>cmux (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#otty-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>otty (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#gnu-screen--detected-not-driven" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>GNU Screen — detected, not driven</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/cyber-mux/pr-preview/pr-364/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-3jker45m><div class="sl-container" data-astro-cid-3jker45m><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-symflrnt><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#_top" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#at-a-glance" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>At a glance</span></a><ul style="--depth: 1;" data-astro-cid-symflrnt><li style="--depth: 1;" data-astro-cid-symflrnt><a href="#reading-the-two-focus-rows" style="--depth: 1;" data-astro-cid-symflrnt><span style="--depth: 1;" data-astro-cid-symflrnt>Reading the two focus rows</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#tmux" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>tmux</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#rmux" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>rmux</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#herdr" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>herdr</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#wezterm-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>WezTerm (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#zellij-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>Zellij (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#the-common-shape" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>The common shape</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#cmux-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>cmux (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#otty-alpha" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>otty (alpha)</span></a></li><li style="--depth: 0;" data-astro-cid-symflrnt><a href="#gnu-screen--detected-not-driven" style="--depth: 0;" data-astro-cid-symflrnt><span style="--depth: 0;" data-astro-cid-symflrnt>GNU Screen — detected, not driven</span></a></li></ul></nav></starlight-toc><script type="module" src="/cyber-mux/pr-preview/pr-364/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-4bsmpzsx><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-aywr2xan><div class="content-panel" data-astro-cid-hp6vowb4><div class="sl-container" data-astro-cid-hp6vowb4><h1 id="_top" data-astro-cid-wgo3mahn>Multiplexers</h1></div></div><div class="content-panel" data-astro-cid-hp6vowb4><div class="sl-container" data-astro-cid-hp6vowb4><div class="sl-markdown-content"><p><code dir="auto">cyber-mux</code> drives seven terminal multiplexers through one contract, so callers never write
+host-specific code. But the multiplexers are not the same shape: they disagree on how
+many nesting tiers they have, whether they track git worktrees, and whether they can name a pane or
+tell you which one is focused. This page is the map of those differences — what each multiplexer
+supports and what cyber-mux does when it falls short.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="at-a-glance">At a glance</h2><a class="sl-anchor-link" href="#at-a-glance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “At a glance”</span></a></div>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>tmux</th>
+<th>rmux</th>
+<th>herdr</th>
+<th>WezTerm (alpha)</th>
+<th>Zellij (alpha)</th>
+<th>cmux (alpha)</th>
+<th>otty (alpha)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Workspace tier</td>
+<td>✗ (collapses to window)</td>
+<td>✗ (collapses to window)</td>
+<td>✓</td>
+<td>✓ (a real Window/Workspace split)</td>
+<td>✗ (placement collapses to tab, but occupancy is reported)</td>
+<td>✓ (Window/Workspace)</td>
+<td>✓ (Window)</td>
+</tr>
+<tr>
+<td>Worktree binding</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>Name a pane</td>
+<td>—</td>
+<td>—</td>
+<td>✓</td>
+<td>✗ (throws / warns)</td>
+<td>✓</td>
+<td>✓ (names its surface)</td>
+<td>✗ (throws / warns)</td>
+</tr>
+<tr>
+<td>Report focused pane</td>
+<td>✓ (best-effort)</td>
+<td>✓ (best-effort)</td>
+<td>✓ (<code dir="auto">pane get</code>)</td>
+<td>✓ (<code dir="auto">list-clients</code>)</td>
+<td>✓ (<code dir="auto">list-clients</code>)</td>
+<td>✓ (source-read)</td>
+<td>✓ (docs-read)</td>
+</tr>
+<tr>
+<td>Knows the running harness</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td>Size splits</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗</td>
+<td>✗</td>
+<td>✓ (<code dir="auto">--size</code>, 10–90%)</td>
+</tr>
+<tr>
+<td>Floating pane</td>
+<td>✓ (tmux 3.7+, <code dir="auto">new-pane</code>)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+<td>✓ (<code dir="auto">new-pane --floating</code>)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+</tr>
+<tr>
+<td>Focus on open</td>
+<td>preserved (<code dir="auto">-d</code>)</td>
+<td>preserved (<code dir="auto">-d</code>)</td>
+<td>preserved (<code dir="auto">--no-focus</code>)</td>
+<td>restored</td>
+<td>restored (0.45+)</td>
+<td>restored</td>
+<td>restored</td>
+</tr>
+<tr>
+<td>Resize an open pane</td>
+<td>✓</td>
+<td>✓</td>
+<td>✓</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+</tr>
+<tr>
+<td>Zoom a pane</td>
+<td>✓ (<code dir="auto">resize-pane -Z</code>)</td>
+<td>✓ (<code dir="auto">resize-pane -Z</code>)</td>
+<td>✓ (<code dir="auto">pane zoom --on/--off</code>)</td>
+<td>✓ (<code dir="auto">zoom-pane</code>)</td>
+<td>✓ (<code dir="auto">toggle-fullscreen</code>)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+</tr>
+<tr>
+<td>Move a pane beside another</td>
+<td>✓ (<code dir="auto">move-pane</code>)</td>
+<td>✓ (<code dir="auto">move-pane</code>)</td>
+<td>✓ (<code dir="auto">pane move --tab</code>)</td>
+<td>✓ (<code dir="auto">split-pane --move-pane-id</code>)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+<td>✗ (refused by name)</td>
+</tr>
+<tr>
+<td>Break a pane out</td>
+<td>✓ (<code dir="auto">break-pane</code>)</td>
+<td>✓ (<code dir="auto">break-pane</code>)</td>
+<td>✓ (<code dir="auto">pane move --new-tab</code>)</td>
+<td>✓ (<code dir="auto">move-pane-to-new-tab</code>)</td>
+<td>✗ (refused by name)</td>
+<td>✓ (<code dir="auto">break-pane</code>, source-read)</td>
+<td>✗ (refused by name)</td>
+</tr>
+</tbody>
+</table>
+<div class="sl-heading-wrapper level-h3"><h3 id="reading-the-two-focus-rows">Reading the two focus rows</h3><a class="sl-anchor-link" href="#reading-the-two-focus-rows"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Reading the two focus rows”</span></a></div>
+<p><strong>Report focused pane</strong> is <a href="/cyber-mux/pr-preview/pr-364/api/mux-adapter/#inspecting-and-tearing-down"><code dir="auto">isPaneFocused</code></a>,
+and it answers three ways, never two: <em>focused</em>, <em>not focused</em>, or <em>unknown</em>. Every backend can now
+reach all three — a query that cannot be answered says so rather than returning a confident “no”, so
+a caller can tell “the user is elsewhere” from “nobody can tell me”. Callers fail open on <em>unknown</em>.</p>
+<p><code dir="auto">✓ (best-effort)</code> on tmux and rmux means the answer is derived rather than native: the pane must be
+its window’s active pane, in the session’s current window, with a client attached. WezTerm and Zellij
+read the attached client directly (<code dir="auto">list-clients</code>), which is the only reading that survives more than
+one tab — a per-tab “active pane” flag is <code dir="auto">true</code> on several panes at once and cannot answer this.
+cmux and otty are marked <em>source-read</em> and <em>docs-read</em> because neither backend can be driven on Linux
+CI (<a href="https://github.com/cyberuni/cyber-mux/issues/128">#128</a>); their row fields have not been observed
+on a running binary.</p>
+<p><strong>Focus on open</strong> is <a href="/cyber-mux/pr-preview/pr-364/api/mux-adapter/#optional-capabilities"><code dir="auto">focusOnOpen</code></a>, and it has
+three values:</p>
+<ul>
+<li><strong>preserved</strong> — nothing moves, at any instant, on any route. The backend has a suppress-focus flag,
+every route passes it, and no route has to visit a pane to choose a split target.</li>
+<li><strong>restored</strong> — a focus move happens and is deterministically undone before <code dir="auto">open()</code> returns. The
+caller ends on the pane they started on; a human watching may see a flicker. This is the honest
+answer for the four backends whose split has no target flag, so the anchor pane must be focused to
+choose it.</li>
+<li><strong>stolen</strong> — focus moves and stays moved. No backend declares this today.</li>
+</ul>
+<p>The distinction matters because <em>restored</em> and <em>preserved</em> used to share one value. Zellij restores
+and tmux never moves, and a caller drawing a UI around “will the user’s eye jump” needs to tell those
+apart.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="tmux">tmux</h2><a class="sl-anchor-link" href="#tmux"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “tmux”</span></a></div>
+<p>Drives <a href="https://github.com/tmux/tmux">tmux</a> via its CLI (<code dir="auto">split-window</code>, <code dir="auto">new-window</code>, <code dir="auto">send-keys</code>,
+<code dir="auto">capture-pane</code>, <code dir="auto">list-panes</code>, …).</p>
+<ul>
+<li><strong>No workspace tier.</strong> tmux calls the tab concept a <em>window</em> and has nothing above it, so both
+<code dir="auto">workspace</code> and <code dir="auto">tab</code> placements collapse to a new <strong>window</strong> — the finest “own visible space”
+tmux offers.</li>
+<li><strong>Never steals focus.</strong> Every creating command passes <code dir="auto">-d</code>: <code dir="auto">new-window</code> always did, and
+<code dir="auto">split-window</code> and <code dir="auto">new-pane</code> now do too. Without it tmux activates whatever it just created, so a
+<code dir="auto">pane:right</code> open used to move the attached client onto the new pane. It no longer does, on any
+placement.</li>
+<li><strong>No worktree binding.</strong> tmux has no workspace tier to bind a git worktree to, so it omits the
+optional <code dir="auto">worktree</code> capability; callers fall back to plain git plus a placement-appropriate
+<code dir="auto">open()</code>.</li>
+<li><strong>No harness awareness.</strong> tmux cannot say which agent runs in a pane, so <code dir="auto">listPanes</code> leaves
+<code dir="auto">harness</code> unset.</li>
+<li><strong>Can resize an open pane.</strong> <code dir="auto">resize-pane -x/-y</code> takes a cell count, so cyber-mux converts the
+seam’s ratio against the pane’s own split region rather than sending <code dir="auto">-x &lt;percent&gt;</code>, which tmux
+reads against the <em>window</em> — the same number only when the window holds a single split.</li>
+<li><code dir="auto">focus</code> resolves the pane’s session and window from <code dir="auto">list-panes -a</code> first, then beams in order:
+<code dir="auto">switch-client</code> → <code dir="auto">select-window</code> → <code dir="auto">select-pane</code>. An unresolvable pane throws rather than issuing
+a false-success beam.</li>
+<li><strong>Floating panes need tmux 3.7 or newer.</strong> <code dir="auto">--at pane:float</code> drives <code dir="auto">new-pane</code>, the command tmux
+added in 3.7 for a pane that sits above the tiled layout and so resizes none of the region’s other
+panes. cyber-mux does not probe the version: on an older tmux the command does not exist and tmux
+answers with its own <code dir="auto">unknown command</code>, which surfaces as a failed open naming the command. A
+float takes tmux’s default size — half the window’s width by a quarter its height — and <code dir="auto">--ratio</code>
+is dropped, because a float takes no share of a split whose fraction it could be.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="rmux">rmux</h2><a class="sl-anchor-link" href="#rmux"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “rmux”</span></a></div>
+<p>Drives <a href="https://github.com/Helvesec/rmux">rmux</a> via its CLI (<code dir="auto">split-window</code>, <code dir="auto">new-window</code>,
+<code dir="auto">send-keys</code>, <code dir="auto">capture-pane</code>, <code dir="auto">list-panes</code>, …) — an async Rust reimplementation of the tmux command
+language: <code dir="auto">rmux list-commands</code> reports roughly 90 commands under tmux’s own names, flags, target
+syntax, and <code dir="auto">#{...}</code> format vocabulary.</p>
+<p>rmux runs natively on Linux, macOS, and <strong>Windows</strong> — no other backend on this page runs natively on
+Windows, and that is why cyber-mux added it. Read that as a fact about rmux’s own portability: the
+adapter was built and verified against a live rmux 0.10.0 on <strong>Linux</strong>, and has not been exercised
+on Windows or macOS.</p>
+<ul>
+<li><strong>No workspace tier</strong>, the same as tmux: both <code dir="auto">workspace</code> and <code dir="auto">tab</code> placements collapse to a new
+<strong>window</strong>.</li>
+<li><strong>Never steals focus.</strong> <code dir="auto">-d</code> on both creating commands, <code dir="auto">new-window</code> and <code dir="auto">split-window</code>. Verified
+live on 0.10.0 rather than inherited from the tmux resemblance: a bare <code dir="auto">split-window</code> made the new
+pane active, and <code dir="auto">-d</code> left the original active while <code dir="auto">-P -F</code> still reported the new id.</li>
+<li><strong>No worktree binding.</strong> Like tmux, it has no workspace tier to bind a git worktree to, so it
+omits the optional <code dir="auto">worktree</code> capability; callers fall back to plain git plus a
+placement-appropriate <code dir="auto">open()</code>.</li>
+<li><strong>Pane identity is tmux-shaped and stable</strong> (<code dir="auto">%0</code>, <code dir="auto">%1</code>, …), addressable from outside the session:
+<code dir="auto">split-window -P -F '#{pane_id}'</code> and <code dir="auto">new-window -P -F</code> report the new pane’s id from the birth
+command itself.</li>
+<li><strong>Native cwd and env at birth.</strong> <code dir="auto">-c</code> and <code dir="auto">-e</code> on both <code dir="auto">split-window</code> and <code dir="auto">new-window</code> set the new
+pane’s working directory and environment directly — unlike WezTerm and Zellij, no
+command-prefix env compensation is needed.</li>
+<li><strong>Can size a split.</strong> <code dir="auto">-l N%</code> sizes the <em>new</em> pane, the same direction as tmux’s <code dir="auto">-l</code>, so
+cyber-mux inverts the caller’s ratio (<code dir="auto">1 - ratio</code>).</li>
+<li><strong>Naming mirrors tmux exactly.</strong> A tab is a window, renamed with <code dir="auto">rename-window</code>; a pane has no
+rename verb, so its name is its title, set via <code dir="auto">select-pane -T</code> — which moves no focus.</li>
+<li><strong>Workspace grouping uses tmux’s own mechanism.</strong> cyber-mux tags panes with <code dir="auto">@</code>-prefixed window
+user options (<code dir="auto">@cm_ws</code>, <code dir="auto">@cm_tab</code>) and lists a group with the server-side filter
+<code dir="auto">list-windows -f '#{==:#{@cm_ws},&lt;id&gt;}'</code>.</li>
+<li><strong>Reports region geometry.</strong> <code dir="auto">list-panes -t &lt;id&gt; -F '#{pane_left}…'</code> reports window-relative
+rects with the divider column excluded, so rmux implements the optional <code dir="auto">regions</code> capability and
+<code dir="auto">template save</code> works on it.</li>
+<li><strong>Can resize an open pane.</strong> <code dir="auto">resize-pane -x/-y</code> takes a cell count, so cyber-mux converts the
+seam’s ratio against the pane’s own split region rather than sending a percentage — rmux reads
+<code dir="auto">-x 60%</code> against the <em>window</em>, exactly as tmux does, which is a different number at any nesting
+depth. Verified on a live rmux 0.10.0.</li>
+<li><strong>No harness awareness and no agent-state feed</strong> — herdr is the only backend with either.</li>
+<li><code dir="auto">focus</code> resolves the pane’s session and window from <code dir="auto">list-panes -a</code>, then beams
+<code dir="auto">switch-client</code> → <code dir="auto">select-window</code> → <code dir="auto">select-pane</code>, the same sequence as tmux.</li>
+<li><strong>Floating panes: not supported.</strong> <code dir="auto">new-pane</code> — the tmux 3.7 command <code dir="auto">--at pane:float</code> drives —
+does not exist on rmux (<code dir="auto">unknown command: new-pane</code>), so <code dir="auto">--at pane:float</code> is refused by name,
+exactly as WezTerm, herdr, cmux, and otty refuse it — never substituted with a tiled split.</li>
+<li><strong>Detection runs before tmux’s.</strong> An rmux pane exports <code dir="auto">$RMUX</code> (tmux’s own <code dir="auto">&lt;socket&gt;,&lt;pid&gt;,&lt;session&gt;</code>
+triple) and <code dir="auto">$RMUX_PANE</code> (a <code dir="auto">%N</code> pane id) — but it also sets <code dir="auto">$TMUX</code>/<code dir="auto">$TMUX_PANE</code> for tmux
+compatibility, so cyber-mux checks the rmux variables first; otherwise an rmux session would
+resolve to the tmux adapter. The process-ancestry walk matches the <code dir="auto">rmux-daemon</code> process;
+<code dir="auto">CYBER_MUX=rmux</code> is the explicit override.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="herdr">herdr</h2><a class="sl-anchor-link" href="#herdr"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “herdr”</span></a></div>
+<p>Driven via its CLI (<code dir="auto">pane split</code>, <code dir="auto">tab create</code>, <code dir="auto">workspace create</code>, <code dir="auto">pane run</code>, <code dir="auto">pane read</code>, …).
+<a href="https://herdr.dev">herdr</a> is agent-aware and returns rich JSON envelopes, which cyber-mux parses
+defensively.</p>
+<ul>
+<li><strong>Has a workspace tier, and binds git worktrees to it.</strong> herdr binds a git worktree to a workspace
+as a first-class record, and that binding is what its UI groups a repo’s primary checkout and its
+worktrees by — so herdr implements the optional <code dir="auto">worktree</code> capability where tmux and WezTerm
+cannot.</li>
+<li><strong>Only the <code dir="auto">worktree</code> route binds.</strong> <code dir="auto">git worktree add</code> followed by <code dir="auto">workspace create --cwd &lt;checkout&gt;</code> yields a workspace with <strong>no</strong> worktree record — herdr does not know it is a worktree
+at all, and leaves it out of the group. Only <code dir="auto">worktree create</code> / <code dir="auto">worktree open</code> produce the
+binding. (herdr’s <code dir="auto">worktree list</code> still shows such a checkout with an <code dir="auto">open_workspace_id</code>, matching
+it by path after the fact — the list view is misleading here; the workspace record is the truth.)</li>
+<li><strong>Creating a worktree opens a workspace for the <em>source</em> checkout too</strong> when the repo has none — a
+group needs its parent.</li>
+<li><strong>Knows the running harness.</strong> <code dir="auto">listPanes</code> reports each pane’s running harness, because herdr knows
+which agent is in each pane.</li>
+<li><strong>Never steals focus.</strong> <code dir="auto">workspace create</code>, <code dir="auto">tab create</code>, and <code dir="auto">pane split</code> all pass <code dir="auto">--no-focus</code>.
+On herdr 0.8.2 the split already left focus alone without the flag; it is passed anyway so the
+guarantee does not rest on a backend default that a later release could change.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="wezterm-alpha">WezTerm (alpha)</h2><a class="sl-anchor-link" href="#wezterm-alpha"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “WezTerm (alpha)”</span></a></div>
+<p>Driven via <code dir="auto">wezterm cli</code> (<code dir="auto">spawn</code>, <code dir="auto">split-pane</code>, <code dir="auto">list --format json</code>, <code dir="auto">send-text</code>, <code dir="auto">activate-pane</code>,
+…) against <a href="https://wezterm.org">WezTerm</a>’s built-in multiplexer.</p>
+<p><strong>Verified against WezTerm <code dir="auto">20240203-110809-5046fc22</code></strong> — the newest stable release, and the build
+CI’s <code dir="auto">live-backends</code> job pins. WezTerm has shipped no stable release since 2024-02-03, so that pin
+is the ceiling rather than a lag. On every PR that job runs <code dir="auto">mux.wezterm.integration.test.ts</code>
+against a real headless <code dir="auto">wezterm-mux-server</code>: opening at <code dir="auto">pane:*</code> and at <code dir="auto">workspace</code>, reading the
+pane and its cwd back out of <code dir="auto">list --format json</code>, running a command in it and capturing the
+output, tearing it down, and the two refusals this backend answers by name (<code dir="auto">--at pane:float</code>, and
+<code dir="auto">rename</code> at the pane tier). Two things it does <strong>not</strong> cover, which therefore still rest on
+<code dir="auto">wezterm cli --help</code> and the CLI reference: the focus answer, and <code dir="auto">--percent</code> split sizing. And note
+what it drives — a headless mux server, not the GUI a real caller sits in. The gaps below are real,
+spec’d limitations rather than forced parity:</p>
+<ul>
+<li><strong>A genuine fourth placement level.</strong> WezTerm’s native tiers are Workspace › Window › Tab › Pane.
+<code dir="auto">--at workspace</code> maps to a real WezTerm <strong>Window</strong> spawned into a fresh (or caller-named)
+<strong>Workspace</strong>, never a bare new tab; <code dir="auto">--at tab</code> maps to a real WezTerm <strong>Tab</strong> in the current
+window. tmux and herdr both collapse Workspace and Tab onto one level; WezTerm keeps them
+genuinely distinct.</li>
+<li><strong>Never binds a git worktree, despite having a real Workspace tier.</strong> Its CLI has no <code dir="auto">worktree</code>
+subcommand or concept of one, so — like tmux, for the opposite reason — it falls back to plain git
+plus a placement-appropriate <code dir="auto">open()</code>.</li>
+<li><strong>No <code dir="auto">--env</code> flag on any space-creating command.</strong> <code dir="auto">spawn</code> and <code dir="auto">split-pane</code> take no such option,
+so every WezTerm open takes the command-prefix-or-warn fallback that herdr needs only for its one
+worktree route.</li>
+<li><strong>No way to title a pane, at birth or after.</strong> <code dir="auto">rename(..., 'pane', …)</code> throws rather than silently
+no-op’ing; <code dir="auto">open</code>’s pane-tier <code dir="auto">--label</code> degrades to a stderr warning instead. A new <em>tab’s</em> label
+has no birth flag either (unlike tmux <code dir="auto">-n</code> or herdr <code dir="auto">--label</code>) — every tab is named by a post-birth
+<code dir="auto">set-tab-title</code>. A new <strong>workspace’s</strong> name, by contrast, <em>is</em> native at birth (it doubles as the
+<code dir="auto">--workspace</code> value <code dir="auto">spawn</code> already takes). <code dir="auto">listPanes</code>/<code dir="auto">describeRegion</code> never report a label at
+all — <code dir="auto">title</code> is always the ambient running-program name, never something an author chose.</li>
+<li><strong>A real focus-query primitive, in a place that is easy to miss.</strong> <code dir="auto">list --format json</code> carries an
+<code dir="auto">is_active</code> field, and it is the <em>wrong</em> one: it is per-<strong>tab</strong>, so with two tabs open it reads
+<code dir="auto">true</code> on two panes at once, and a probe built on it would confidently name a pane the user is not
+looking at. The right one is <code dir="auto">list-clients --format json</code>’s <code dir="auto">focused_pane_id</code>, which names the pane
+the attached client is actually on. <code dir="auto">isPaneFocused</code> reads that, and answers <code dir="auto">unknown</code> when no
+client is attached — a headless mux server has nobody viewing anything, so “not focused” would be a
+fact read out of an absence.</li>
+<li><strong>No suppress-focus flag on any creating verb, so focus is restored rather than preserved.</strong>
+Neither <code dir="auto">spawn</code> nor <code dir="auto">split-pane</code> has a <code dir="auto">--no-focus</code>, and both activate what they create (measured).
+So every open reads <code dir="auto">list-clients</code> first and <code dir="auto">activate-pane</code>s the caller back afterwards — a
+visible detour that ends where it started, which is what <code dir="auto">focusOnOpen: 'restored'</code> declares.</li>
+<li><strong><code dir="auto">--percent</code> sizes the <em>new</em> pane</strong> — the same direction as tmux’s <code dir="auto">-l</code>, not herdr’s pass-through
+— when sizing a <code dir="auto">pane:*</code> split.</li>
+<li><code dir="auto">spawn</code>/<code dir="auto">split-pane</code> report only the bare pane id — unlike tmux/herdr, its tab (and, on a <code dir="auto">tab</code> or
+<code dir="auto">pane:*</code> placement, its workspace) cost one follow-up <code dir="auto">list --format json</code> call.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="zellij-alpha">Zellij (alpha)</h2><a class="sl-anchor-link" href="#zellij-alpha"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Zellij (alpha)”</span></a></div>
+<p>Driven via <code dir="auto">zellij action</code> (<code dir="auto">new-pane</code>, <code dir="auto">new-tab</code>, <code dir="auto">write-chars</code>, <code dir="auto">send-keys</code>, <code dir="auto">dump-screen</code>,
+<code dir="auto">focus-pane-id</code>, <code dir="auto">list-panes --json</code>, <code dir="auto">rename-pane</code>, <code dir="auto">rename-tab-by-id</code>, <code dir="auto">close-pane</code>, …) against
+<a href="https://zellij.dev">Zellij</a>’s built-in multiplexer. Requires Zellij ≥ 0.45.0. Two releases set that floor:
+0.44 added per-pane CLI addressing, without which no faithful adapter is possible, and 0.45.0 added
+<code dir="auto">--no-focus</code>, which every open that has no split target to choose now passes. On an older binary
+that flag is an unknown argument, so the open fails loudly rather than silently stealing focus.</p>
+<p><strong>Verified against Zellij 0.45.0</strong> — the version CI’s <code dir="auto">live-backends</code> job pins, which is the same
+0.45.0 the adapter declares as its floor, so the suite runs <em>at</em> the floor rather than above it. On
+every PR that job runs <code dir="auto">mux.zellij.integration.test.ts</code> against a real headless Zellij: opens at
+<code dir="auto">tab</code>, <code dir="auto">workspace</code>, <code dir="auto">pane:right</code> and <code dir="auto">pane:float</code>; both focus paths (the <code dir="auto">--no-focus</code> open, and the
+focus-and-restore round trip a named <code dir="auto">from</code> forces); <code dir="auto">list-panes --json</code> telling a float from a
+tiled pane and reporting a pane’s id and cwd; <code dir="auto">rename</code>; <code dir="auto">focus</code>/<code dir="auto">isPaneFocused</code>; run-and-capture and
+its <code dir="auto">lines</code> trim; and teardown. Not covered, because the adapter does not implement them: pane
+geometry and <code dir="auto">resizePane</code>, both refused by name below. The gaps below are real, spec’d limitations
+rather than forced parity:</p>
+<ul>
+<li><strong>Has a real session tier, but a placement can’t reach it.</strong> Zellij’s workspace-equivalent is a
+session, and pane ids are session-scoped — cyber-mux’s pane target carries no session, so it can
+only ever operate inside the ambient session. A <code dir="auto">workspace</code> placement therefore <strong>collapses to a
+new tab</strong>, the same way tmux collapses <code dir="auto">workspace</code> to a window, even though the underlying tier is
+real. It still <strong>reports</strong> the occupied session, though: <code dir="auto">OpenedPane.workspace</code> carries the ambient
+<code dir="auto">$ZELLIJ_SESSION_NAME</code> — occupancy is answered even where placement can’t reach the tier.</li>
+<li><strong>Never binds a git worktree.</strong> Its CLI has no <code dir="auto">worktree</code> subcommand or concept of one, so — like
+WezTerm — it falls back to plain git plus a placement-appropriate <code dir="auto">open()</code>.</li>
+<li><strong>No <code dir="auto">--env</code> flag on <code dir="auto">new-pane</code>/<code dir="auto">new-tab</code>.</strong> Every Zellij open takes the same
+command-prefix-or-warn fallback as WezTerm: env rides in as an <code dir="auto">env K=V</code> prefix on the launch
+command when there is one, or a stderr warning when there isn’t.</li>
+<li><strong>Can name a pane, at birth or after.</strong> <code dir="auto">new-pane --name</code> sets it at birth; <code dir="auto">rename-pane</code> and
+<code dir="auto">rename-tab-by-id</code> rename an already-open space.</li>
+<li><strong>Reports focused pane for real — off <code dir="auto">list-clients</code>, not <code dir="auto">is_focused</code>.</strong> <code dir="auto">list-panes --json</code>
+carries an <code dir="auto">is_focused</code> field per pane, and it is <code dir="auto">true</code> on more than one record at a time: a live
+session marks both the floating plugin pane and the tiled pane beneath it. It reports “focused
+within its layer”, so a probe reading it can name a pane the client was never on. <code dir="auto">isPaneFocused</code>
+reads <code dir="auto">list-clients</code> instead — the same authority the focus restore below already used — and
+answers <code dir="auto">unknown</code> when no client is attached.</li>
+<li><strong>Restores focus on open, from Zellij 0.45.0.</strong> That release added <code dir="auto">--no-focus</code>, which is why
+the adapter’s floor moved from 0.44.1 to 0.45.0. A <code dir="auto">tab</code>/<code dir="auto">workspace</code> open, and a <code dir="auto">pane:*</code> open that
+names no <code dir="auto">from</code>, pass the flag and move nothing. A <code dir="auto">pane:*</code> open that <em>does</em> name a <code dir="auto">from</code> cannot:
+under <code dir="auto">--no-focus</code> Zellij anchors the split on the pane the command was issued from rather than on
+the focused one, so passing it would split the wrong pane. That path instead focuses the target,
+splits it, and then focuses back to the pane that had focus before — a visible round trip, ending
+where it started. That round trip is why this backend declares <code dir="auto">focusOnOpen: 'restored'</code> rather
+than <code dir="auto">'preserved'</code>: one of its two routes genuinely moves the user before putting them back, and
+the old boolean had no way to say so. On Zellij &lt; 0.45.0 the open fails loudly with Zellij’s own
+unknown-argument error rather than silently stealing focus. Both mechanisms are asserted against a
+real Zellij 0.45.0 in CI’s live-backends job.</li>
+<li><strong>Cannot size a split.</strong> Zellij’s tiled splits are always even: <code dir="auto">new-pane</code>’s size flags
+(<code dir="auto">-x</code>/<code dir="auto">-y</code>/<code dir="auto">--width</code>/<code dir="auto">--height</code>) all require <code dir="auto">--floating</code>, so a tiled split has no flag to honor a
+ratio with. cyber-mux <em>does</em> drive floats — <code dir="auto">--at pane:float</code> is <code dir="auto">new-pane --floating</code> and
+<code dir="auto">canFloatPanes</code> is <code dir="auto">true</code> — but a float takes no share of a split whose fraction it could be. So
+<code dir="auto">ratio</code> is dropped on both paths, and a tiled caller gets Zellij’s own even split, the same degrade
+path as a backend with no <code dir="auto">canSizeSplits</code>.</li>
+<li><strong>No region introspection yet.</strong> Pane geometry is deliberately not implemented (a follow-up), so
+<code dir="auto">template save</code> refuses on Zellij by naming the backend, the same as WezTerm. Zellij <em>does</em> have
+<code dir="auto">zellij action resize</code>, but it takes a direction and no amount — a nudge of a size it never states —
+and with no rects to measure against, nothing can converge that on a named fraction. So
+<code dir="auto">resizePane</code> is refused on Zellij too.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-common-shape">The common shape</h2><a class="sl-anchor-link" href="#the-common-shape"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The common shape”</span></a></div>
+<p>Each multiplexer answers its <strong>own</strong> liveness and focus probes, so a herdr pane id is never queried
+with a tmux command or vice versa. Anything a multiplexer cannot determine — a missing pane, an
+unreadable focus state — is reported as <em>unknown</em>, never a false negative.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="cmux-alpha">cmux (alpha)</h2><a class="sl-anchor-link" href="#cmux-alpha"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “cmux (alpha)”</span></a></div>
+<p>Driven via <code dir="auto">cmux</code> CLI (<code dir="auto">new-pane</code>, <code dir="auto">new-surface</code>, <code dir="auto">workspace create</code>, <code dir="auto">send</code>, <code dir="auto">send-key</code>,
+<code dir="auto">read-screen</code>, <code dir="auto">focus-panel</code>, <code dir="auto">close-surface</code>, <code dir="auto">list-panels</code>, <code dir="auto">rename-tab</code>, …) against
+<a href="https://cmux.com">cmux</a>, a Ghostty-based macOS terminal built for AI coding agents.</p>
+<p><strong>Not verified against a live binary as of 2026-09-08</strong> — read off cmux’s own Swift source
+(<code dir="auto">manaflow-ai/cmux</code> at commit <code dir="auto">71eb616d</code>): the CLI’s argument parser, its own verb inventory, the
+server-side payload builders, and its <code dir="auto">docs/cli-contract.md</code>. cmux is a macOS GUI app, so CI’s Linux
+<code dir="auto">live-backends</code> runner has none to drive: there is no cmux row in that job and no
+<code dir="auto">mux.cmux.integration.test.ts</code>. Unlike the WezTerm and Zellij sections above, nothing here names a
+version it was driven against. A source read is stronger than the docs read this section used to rest
+on, and it is still not a verification:</p>
+<ul>
+<li><strong>Has a real workspace tier.</strong> cmux’s hierarchy is Window → Workspace → Pane → Surface, where a
+<strong>Surface</strong> is the terminal unit (a tab within a pane). <code dir="auto">--at workspace</code> maps to a new workspace;
+<code dir="auto">--at tab</code> maps to a new surface in the current pane; <code dir="auto">--at pane:*</code> maps to a new pane (a split).</li>
+<li><strong>Groups workspaces, unlike every other backend with a workspace tier.</strong> cmux has a tier <em>above</em> its
+workspace — <code dir="auto">workspace-group</code>, a named collapsible sidebar section holding several top-level
+workspaces — so a <code dir="auto">--at workspace</code> open carrying a workspace group id is really grouped rather than
+ignored the way herdr’s and WezTerm’s is. The opaque id rides cmux’s <code dir="auto">--idempotency-key</code>, so
+re-using it finds the group instead of minting a second one. A <code dir="auto">--at tab</code> or <code dir="auto">--at pane:*</code> open is
+<em>not</em> grouped: it lands in the workspace the caller is already in.
+<strong>One caveat:</strong> <code dir="auto">workspace-group create</code> always mints a brand-new <em>anchor</em> workspace, so the first
+grouping call for a given id adds a workspace to the sidebar. It does not steal focus, and repeat
+calls for the same id open nothing.</li>
+<li><strong>Never binds a git worktree.</strong> Its CLI has no <code dir="auto">worktree</code> subcommand or concept of one, so — like
+WezTerm and Zellij — it falls back to plain git plus a placement-appropriate <code dir="auto">open()</code>.</li>
+<li><strong>Env is native at the workspace tier, and not adopted yet.</strong> <code dir="auto">workspace create</code> takes a repeatable
+<code dir="auto">--env KEY=VALUE</code> (and <code dir="auto">--env-file</code>) that later panes and surfaces in that workspace inherit;
+<code dir="auto">new-surface</code> and <code dir="auto">new-pane</code> take none. Every open still takes the same command-prefix-or-warn
+fallback as WezTerm and Zellij — swapping a working compensation for a native flag would change
+behavior on source-only evidence, so it waits for a real boundary
+(<a href="https://github.com/cyberuni/cyber-mux/issues/132">#132</a>).</li>
+<li><strong>Names a surface, never a pane.</strong> <code dir="auto">rename-tab --surface &lt;id&gt; --title &lt;text&gt;</code> is the only rename in
+reach: cmux has no pane-rename verb at any layer, because a pane is a geometric container with no
+name. A <code dir="auto">--label</code> on a split therefore names the split’s surface. A <strong>workspace</strong> is the exception
+and is named at birth, by <code dir="auto">workspace create --name</code>.</li>
+<li><strong>Reports focused surface.</strong> <code dir="auto">list-panels --json</code> carries a <code dir="auto">focused</code> field per surface, so
+<code dir="auto">isPaneFocused</code> answers <code dir="auto">true</code>/<code dir="auto">false</code> — and <code dir="auto">unknown</code> when the row carries no such field, rather
+than reading that silence as “not focused”. The row shape is a source read, never observed on a
+running binary, so an absent field is exactly the shape of being wrong here.</li>
+<li><strong>Restores focus on open.</strong> <code dir="auto">new-pane</code> has no split-<strong>target</strong> flag, so a <code dir="auto">--at pane:*</code> open with a
+<code dir="auto">from</code> has to focus that surface before splitting it. Every open therefore reads which surface is
+focused first and focuses it back afterwards. Note that cmux’s creating verbs <em>do</em> take <code dir="auto">--focus &lt;true|false&gt;</code> and document a <code dir="auto">false</code> default
+(<a href="https://github.com/cyberuni/cyber-mux/issues/167">#167</a>) — cyber-mux does not pass it, because
+the restore is correct whether or not that documented default is what ships, and the flag itself is
+unverifiable without a Mac.</li>
+<li><strong>Cannot size a split.</strong> <code dir="auto">new-pane</code> has no size flag, and <code dir="auto">resize-pane</code> is cell-based rather than
+fractional, so a <code dir="auto">ratio</code> degrades to cmux’s own even split.</li>
+<li><strong>Cannot set a split’s directory natively.</strong> <code dir="auto">new-surface</code> and <code dir="auto">workspace create</code> both take <code dir="auto">--cwd</code>;
+<code dir="auto">new-pane</code> does not. A <code dir="auto">pane:*</code> open carries the directory as a <code dir="auto">cd</code> on the command line instead —
+a shell-level cd, so it lands in that surface’s shell history and means nothing in a non-shell
+surface.</li>
+<li><strong>Reports no working directory in the listing.</strong> A surface row carries the directory it was
+<em>created</em> with, not where its shell is, so <code dir="auto">LivePane.cwd</code> is absent on cmux rather than stale.</li>
+<li><strong>No region introspection.</strong> Pane geometry is not reported by the CLI, so <code dir="auto">template save</code> refuses
+on cmux by naming the backend.</li>
+<li><strong>macOS only</strong> (cmux is a native Swift/AppKit app).</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="otty-alpha">otty (alpha)</h2><a class="sl-anchor-link" href="#otty-alpha"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “otty (alpha)”</span></a></div>
+<p>Driven via <code dir="auto">otty</code> CLI (<code dir="auto">pane split</code>, <code dir="auto">pane send-keys</code>, <code dir="auto">pane capture</code>, <code dir="auto">pane focus</code>, <code dir="auto">pane close</code>,
+<code dir="auto">tab new</code>, <code dir="auto">open</code>, <code dir="auto">panes</code>, …) against <a href="https://otty.sh">otty</a>, a native terminal-centric workspace
+app built for AI coding agents.</p>
+<p><strong>Not verified against a live binary as of 2026-09-06</strong> — built from the otty docs. Like cmux, otty
+is a desktop GUI app (macOS/Windows), so CI’s Linux <code dir="auto">live-backends</code> runner has none to drive: there
+is no otty row in that job and no <code dir="auto">mux.otty.integration.test.ts</code>, and nothing here names a version it
+was driven against:</p>
+<ul>
+<li><strong>Has a real workspace tier.</strong> otty’s hierarchy is Windows &gt; Tabs &gt; Splits &gt; Panes. <code dir="auto">--at workspace</code>
+maps to a new window (<code dir="auto">otty open</code>, which always opens one — it takes no <code dir="auto">--new-window</code>, and names
+the window at birth with <code dir="auto">--title</code>); <code dir="auto">--at tab</code> maps to a new tab (<code dir="auto">otty tab new --title</code>, which
+likewise names it at birth); <code dir="auto">--at pane:*</code> maps to a split,
+<code dir="auto">otty pane split --direction right|down</code>.</li>
+<li><strong>Never binds a git worktree.</strong> Its CLI has no <code dir="auto">worktree</code> subcommand, so — like the other GUI-based
+backends — it falls back to plain git plus <code dir="auto">open()</code>.</li>
+<li><strong>No <code dir="auto">--env</code> flag on any space-creating command.</strong> Every otty open takes the command-prefix-or-warn
+fallback.</li>
+<li><strong>Every tier but <code dir="auto">tab</code> sets a directory natively.</strong> <code dir="auto">otty open [path]</code> takes the directory as a
+positional argument and <code dir="auto">pane split</code> takes <code dir="auto">--cwd</code>. Nothing otty publishes puts a working directory
+on <code dir="auto">tab new</code>, so a <code dir="auto">--at tab</code> open carries it as a <code dir="auto">cd</code> on the command line instead — a shell-level
+cd, so it lands in that tab’s shell history and means nothing in a non-shell pane. otty ships no
+source, so the flag can be neither confirmed nor ruled out from the outside; the <code dir="auto">cd</code> is the route
+that is correct either way, where a <code dir="auto">--cwd</code> otty does not accept would fail every <code dir="auto">--at tab</code> open
+outright. Note that <code dir="auto">pane split --cwd</code> appears only in otty’s
+<a href="https://docs.otty.sh/agents/orchestration">orchestration guide</a>, not in its CLI reference, whose
+window/tab/pane section lists no flags at all.</li>
+<li><strong>Cannot name a pane.</strong> otty scopes <code dir="auto">rename</code> to windows and tabs, so <code dir="auto">tab rename</code> names an
+already-open tab and a pane-tier <code dir="auto">rename</code> is refused by name — a <code dir="auto">--label</code> on a <code dir="auto">--at pane:*</code> open
+degrades to a warning instead, exactly as on WezTerm.</li>
+<li><strong>Reports focused pane.</strong> <code dir="auto">panes --json</code> carries an <code dir="auto">is_focused</code> field, so <code dir="auto">isPaneFocused</code> answers
+<code dir="auto">true</code>/<code dir="auto">false</code> — and <code dir="auto">unknown</code> when a row carries no such field. otty documents the command but
+never its row fields, so an absent <code dir="auto">is_focused</code> is the likeliest way this is wrong, and it must not
+read as a confident “not focused”.</li>
+<li><strong>Restores focus on open.</strong> <code dir="auto">pane split</code> has no target flag, so a <code dir="auto">from</code> is honored by focusing
+that pane first; every open reads which pane is focused and focuses it back afterwards. otty’s
+<a href="https://docs.otty.sh/agents/orchestration">orchestration guide</a> does show <code dir="auto">pane split --no-focus</code>
+(<a href="https://github.com/cyberuni/cyber-mux/issues/172">#172</a>), which cyber-mux does not pass: it would
+not suppress the anchor move, and the restore is correct either way.</li>
+<li><strong>Can size a split.</strong> <code dir="auto">pane split --size</code> sizes the <strong>new</strong> pane, so <code dir="auto">ratio</code> — the fraction kept by
+the <em>original</em> — is inverted (same as tmux, WezTerm, and cmux). otty’s unit is a whole <strong>percent</strong>
+over a documented <strong>10–90</strong> range, so the fraction is scaled and rounded, and a ratio outside that
+range (say <code dir="auto">0.95</code>, a 5% new pane) is clamped into it with a warning on stderr rather than sent as a
+size otty would reject.</li>
+<li><strong>Atomic send-keys.</strong> <code dir="auto">pane send-keys</code> can mix literal text and <code dir="auto">key:</code> tokens in one call — cyber-mux
+composes <code dir="auto">sendText</code> and <code dir="auto">sendKeys</code> from this.</li>
+<li><strong>No region introspection.</strong> Pane geometry is not reported, so <code dir="auto">template save</code> refuses on otty.
+<code dir="auto">otty pane resize --right N</code> exists but counts <strong>cells</strong>, and with no pane positions there is no
+split extent to take a fraction of, so <code dir="auto">resizePane</code> — which takes a ratio — is refused as well.
+That is the contrast with <code dir="auto">pane split --size</code> above: a <em>share</em> needs no extent to be expressed in,
+a <em>cell count</em> does.</li>
+<li><strong>macOS/Windows desktop app.</strong></li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="gnu-screen--detected-not-driven">GNU Screen — detected, not driven</h2><a class="sl-anchor-link" href="#gnu-screen--detected-not-driven"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “GNU Screen — detected, not driven”</span></a></div>
+<p><code dir="auto">cyber-mux</code> <strong>detects</strong> GNU Screen (a <code dir="auto">CYBER_MUX=screen</code> override, or a <code dir="auto">screen</code> ancestor) so it can
+say so honestly, but it does <strong>not</strong> drive it: pinning <code dir="auto">CYBER_MUX=screen</code> yields a named error, not a
+backend. The blocker is identity, which is load-bearing across the whole contract
+(<code dir="auto">MuxTarget.id</code>, <code dir="auto">currentPane</code>, <code dir="auto">LivePane.id</code>). Screen addresses its split <strong>regions</strong>
+positionally — there is no per-region id to send to or read from — and <code dir="auto">$WINDOW</code> is left <strong>unset</strong> in
+windows opened via <code dir="auto">screen -X</code>, exactly the panes a driver creates, so a pane cannot even identify
+<em>itself</em>. Every backend above ships a stable per-pane id (tmux <code dir="auto">$TMUX_PANE</code>, rmux <code dir="auto">$RMUX_PANE</code>, herdr
+<code dir="auto">$HERDR_PANE_ID</code>, WezTerm <code dir="auto">$WEZTERM_PANE</code>, Zellij <code dir="auto">$ZELLIJ_PANE_ID</code>, cmux <code dir="auto">$CMUX_SURFACE_ID</code>, otty
+<code dir="auto">$OTTY_PANE_ID</code>); screen has no equivalent for
+driven panes. Rather than ship a half-faithful adapter whose pane identity is unstable, <code dir="auto">cyber-mux</code>
+rejects the value with the reason — an honest “no” beats a backend that silently drives the wrong pane.</p>
+</div><footer class="sl-flex" data-astro-cid-swcvyool><div class="meta sl-flex" data-astro-cid-swcvyool></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-qtnpo3bl><a href="/cyber-mux/pr-preview/pr-364/getting-started/introduction/" rel="prev" data-astro-cid-qtnpo3bl><svg data-astro-cid-qtnpo3bl="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-aworpcse><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-qtnpo3bl>Previous<br data-astro-cid-qtnpo3bl><span class="link-title" data-astro-cid-qtnpo3bl>Introduction</span></span></a><a href="/cyber-mux/pr-preview/pr-364/concepts/detection/" rel="next" data-astro-cid-qtnpo3bl><svg data-astro-cid-qtnpo3bl="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-aworpcse><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-qtnpo3bl>Next<br data-astro-cid-qtnpo3bl><span class="link-title" data-astro-cid-qtnpo3bl>Detection</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
