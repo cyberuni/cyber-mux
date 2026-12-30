@@ -112,7 +112,9 @@ describe('setup-tmux back key wrapper', () => {
 	it('falls back to npx with the pinned package version', () => {
 		cli(join(home, '.local/bin/npx'), 'npx')
 		const { calls } = run()
-		expect(calls).toEqual([`npx CYBER_MUX=tmux CYBER_MUX_PANE=%7 args=--yes cyber-mux@${version} focus --back`])
+		expect(calls).toEqual([
+			`npx CYBER_MUX=tmux CYBER_MUX_PANE=%7 args=--yes --prefix=${assets} cyber-mux@${version} focus --back`,
+		])
 	})
 
 	it('shows the first line of a failure as a tmux message on that pane, not in it', () => {

@@ -48,8 +48,10 @@ It looks in this order:
    `set-environment -g CYBER_MUX_BIN '/path/to/cyber-mux'`.
 2. `cyber-mux` on the server's PATH, then in the per-user bin directories: pnpm, mise shims,
    `~/.local/bin`, `~/bin`, volta, bun, `~/.npm-global/bin`, and the newest nvm, mise, or fnm node.
-3. `npx --yes cyber-mux@0.14.0`, the version this skill ships with, with `npx` found the same
-   way.
+3. `npx --yes --prefix=<the wrapper's folder> cyber-mux@0.14.0`, the version this skill ships
+   with, with `npx` found the same way. `--prefix` keeps npx from taking a copy nested in a pnpm
+   workspace for an installed one, then failing with `cyber-mux: not found`. cyber-mux still runs
+   in the same working directory.
 
 On success it prints nothing. On failure it shows the first line of the error as a tmux message.
 
