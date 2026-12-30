@@ -1,0 +1,20 @@
+name: macos
+# The cmux backend runs on macOS only, so `main` is tested there each night rather than on pull
+# requests, where a Mac that GitHub does not have free would block the merge.
+# To test a branch, start it by hand: `gh workflow run macos --ref <branch>`.
+on:
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+  # Pilot only, removed before merge: a new workflow cannot be started by hand.
+  pull_request:
+
+jobs:
+  nightly:
+    uses: repobuddy/.github/.github/workflows/nightly-macos.yml@feat/nightly-macos
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    with:
+      skip-playwright: true
