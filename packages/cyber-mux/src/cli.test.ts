@@ -417,23 +417,14 @@ describe('spec:cyber-mux/cli/worktree', () => {
 	 * The verbs whose decisions are the library's — provision, list's `(removable)`, prune, remove —
 	 * run against a REAL throwaway repo. The library makes its own git reads (facts, landed signals,
 	 * leases, ownership), so a fake answering the strings it happens to ask for today would prove only
-	 * that the fake matches the fixture. Every git call runs in the scratch repo, isolated from the
-	 * caller's own git config; herdr, where a test needs a binding, stays faked.
+	 * that the fake matches the fixture. Every git call runs in the scratch repo (the vitest setup file
+	 * keeps the caller's own git config out); herdr, where a test needs a binding, stays faked.
 	 */
 	describe('against a real repo', () => {
 		let parent: string
 		let repo: string
-		const gitEnv = {
-			...process.env,
-			GIT_AUTHOR_NAME: 'cyber-mux test',
-			GIT_AUTHOR_EMAIL: 'test@example.invalid',
-			GIT_COMMITTER_NAME: 'cyber-mux test',
-			GIT_COMMITTER_EMAIL: 'test@example.invalid',
-			GIT_CONFIG_GLOBAL: '/dev/null',
-			GIT_CONFIG_SYSTEM: '/dev/null',
-		}
 		const git = (cwd: string, ...args: string[]) =>
-			execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env: gitEnv }).trim()
+			execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 		/** Real git in the scratch repo; any other binary answers from `herdr`, keyed by its first two args. */
 		const repoExec =
 			(herdr: Record<string, string> = {}): Exec =>

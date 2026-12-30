@@ -224,19 +224,7 @@ describe.skipIf(!hasHerdr())('spec:cyber-mux/mux', () => {
 		function scratchRepo(): string {
 			const repoRoot = mkdtempSync(join(tmpdir(), 'cyber-mux-itest-repo-'))
 			execFileSync('git', ['init', '-q', repoRoot])
-			execFileSync('git', [
-				'-C',
-				repoRoot,
-				'-c',
-				'user.email=itest@cyber-mux.local',
-				'-c',
-				'user.name=cyber-mux itest',
-				'commit',
-				'-q',
-				'--allow-empty',
-				'-m',
-				'init',
-			])
+			execFileSync('git', ['-C', repoRoot, 'commit', '-q', '--allow-empty', '-m', 'init'])
 			return repoRoot
 		}
 

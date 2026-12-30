@@ -8,6 +8,7 @@ import { defineConfig } from 'vitest/config'
 // `pnpm test:integration`.
 export default defineConfig({
 	test: {
+		setupFiles: ['@repobuddy/vitest/setup/git'],
 		// `scripts/` carries the conformance runner's own real-boundary suite (`--all`, driven as a
 		// real subprocess against this machine's actual multiplexers).
 		include: ['src/**/*.integration.test.ts', 'scripts/**/*.integration.test.ts'],

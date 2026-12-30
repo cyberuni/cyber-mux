@@ -14,23 +14,14 @@ import { acquire, muxWorktreeCreator, release, slotPath, toHarnessExec } from '.
 describe('spec:cyber-mux/mux/worktree — the leased pool against real git', () => {
 	let parent: string
 	let repo: string
-	const env = {
-		...process.env,
-		GIT_AUTHOR_NAME: 'cyber-mux test',
-		GIT_AUTHOR_EMAIL: 'test@example.invalid',
-		GIT_COMMITTER_NAME: 'cyber-mux test',
-		GIT_COMMITTER_EMAIL: 'test@example.invalid',
-		GIT_CONFIG_GLOBAL: '/dev/null',
-		GIT_CONFIG_SYSTEM: '/dev/null',
-	}
 	const exec: Exec = (cmd, args) => {
 		try {
-			return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], env }).trim()
+			return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 		} catch {
 			return null
 		}
 	}
-	const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8', env })
+	const git = (...args: string[]) => execFileSync('git', ['-C', repo, ...args], { encoding: 'utf8' })
 
 	beforeAll(() => {
 		parent = realpathSync(mkdtempSync(join(tmpdir(), 'cyber-mux-pool-')))

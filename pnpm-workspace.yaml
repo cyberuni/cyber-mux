@@ -37,4 +37,6 @@ minimumReleaseAgeExclude:
   - 'universal-plugin@0.24.2'
   # min-release-age: lift cyber-agentkit@2.27.0 until 2026-12-15T03:00:00Z
   - 'cyber-agentkit@2.27.0'
+  # min-release-age: exempt @repobuddy/vitest@3.1.0 until 2026-12-31T03:00:00Z
+  - '@repobuddy/vitest@3.1.0'
 minimumReleaseAgeStrict: true

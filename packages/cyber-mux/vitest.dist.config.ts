@@ -5,6 +5,7 @@ import { defineConfig } from 'vitest/config'
 // depends on `build`; also runnable standalone with `pnpm test:dist` after a build.
 export default defineConfig({
 	test: {
+		setupFiles: ['@repobuddy/vitest/setup/git'],
 		include: ['src/**/*.dist.test.ts'],
 	},
 })
