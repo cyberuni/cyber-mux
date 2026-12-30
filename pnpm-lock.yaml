@@ -219,8 +219,8 @@ importers:
         specifier: ^6.0.0
         version: 6.0.3
       universal-plugin:
-        specifier: ^0.27.0
-        version: 0.27.0
+        specifier: ^0.28.0
+        version: 0.28.0
 
   apps/website:
     dependencies:
@@ -805,6 +805,11 @@ packages:
   '@cucumber/messages@35.0.0':
     resolution: {integrity: sha512-lubB5srgXxXwz9uVIJXdk4dm+CdKj7qfrGNHqFvlBtt4wrUb9413KBOJUpdUWTasJmQe9pYAa2rYNIl3yfW4Ag==}
 
+  '@cyberuni/upx@0.4.0':
+    resolution: {integrity: sha512-PTFT6xZdLKir876CAtrppVymMZErxd9n0DCG/xSXszCpIc3A7ACnAKxSPNiUSDotVLQsdd19cx9vVa24dZPBQA==}
+    engines: {node: '>=22'}
+    hasBin: true
+
   '@emmetio/abbreviation@2.3.3':
     resolution: {integrity: sha512-mgv58UrU3rh4YgbE/TzgLQwJ3pFsHHhCLqY20aJq+9comytTXUDNGG/SMtSeMJdkpxgXSXunBGLD8Boka3JyVA==}
 
@@ -1280,12 +1285,6 @@ packages:
     resolution: {integrity: sha512-jW2rE8mNNCDAxSbS/3eGeAD2GR8dmFJpJOJgnTU/Bun+vrF3jv5xnpyGleOGdDSeoyKCwpROl1eYDpQxujVXKg==}
     peerDependencies:
       '@biomejs/biome': '>= 2.6.0'
-
-  '@repobuddy/upx@0.2.0':
-    resolution: {integrity: sha512-uoiPhl9RkZGH9DqIZbsFDdcljmmZEemLNwSB0ZJFcqYs/rq86kFZEb//YFw9NNmHt+jlHtSCwIoAGAaIe4q0Vw==}
-    engines: {node: '>=22'}
-    deprecated: 'Moved to @cyberuni/upx. Run: npm rm -g @repobuddy/upx && npm i -g @cyberuni/upx'
-    hasBin: true
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
@@ -2949,8 +2948,8 @@ packages:
   unist-util-visit@5.2.0:
     resolution: {integrity: sha512-fpsYs/VVoZxfGY9/j3FQpZmN8wdLJaV1Pt38AaJNZu9uKIHcFU3halCdBveEq1HGKO1OEfJY65w1zvoFV1b3qQ==}
 
-  universal-plugin@0.27.0:
-    resolution: {integrity: sha512-+OUtlSAYoUlx9kPwnnknxW7p2BM8cluC1IySVTE3ByXFFhZVIRM2XYfMkhYCYdBIYzcC94REFwZYW5yQfZiiKw==}
+  universal-plugin@0.28.0:
+    resolution: {integrity: sha512-Pga5/o1R5FcayjQ/b1q6Zzqf7rv/scl7Z2W/pxrLjgsdMW23ZM1XtXOFs3k6exumfcf/baePaBp0MAXoq5RNSg==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -3885,6 +3884,8 @@ snapshots:
 
   '@cucumber/messages@35.0.0': {}
 
+  '@cyberuni/upx@0.4.0': {}
+
   '@emmetio/abbreviation@2.3.3':
     dependencies:
       '@emmetio/scanner': 1.0.4
@@ -4246,10 +4247,6 @@ snapshots:
   '@repobuddy/biome@2.7.0(@biomejs/biome@2.6.11)':
     dependencies:
       '@biomejs/biome': 2.6.11
-
-  '@repobuddy/upx@0.2.0':
-    dependencies:
-      semver: 7.8.6
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true
@@ -6003,9 +6000,9 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
-  universal-plugin@0.27.0:
+  universal-plugin@0.28.0:
     dependencies:
-      '@repobuddy/upx': 0.2.0
+      '@cyberuni/upx': 0.4.0
       rolldown: 1.5.0
 
   unstorage@1.17.6:
