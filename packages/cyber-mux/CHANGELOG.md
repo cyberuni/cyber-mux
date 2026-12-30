@@ -1,5 +1,19 @@
 # cyber-mux
 
+## 0.15.0
+
+### Minor Changes
+
+- 2d27dd4: Applying a template from the repository's `.cyber-mux/templates/` now needs `--allow-repo-commands` when it sets a pane `command` or `env`. Without the flag, `open --template`, `worktree add --template` and `template open <name>` fail with `repo-template-not-allowed` before anything is opened; the `template open` picker asks instead. User templates are unaffected. Update scripts that apply a repository template to pass the flag.
+  
+  On tmux, pane and tab names and start directories are now passed literally, so `#` sequences in them are no longer expanded as tmux formats.
+
+### Patch Changes
+
+- 2e07218: The `setup-tmux` back key no longer fails with `cyber-mux: not found` when it falls back to `npx`
+  from the root of a pnpm workspace that has `cyber-mux` as a nested dependency. Run `setup-tmux`
+  again to update an installed `~/.config/tmux/cyber-mux.sh`.
+
 ## 0.14.0
 
 ### Minor Changes
