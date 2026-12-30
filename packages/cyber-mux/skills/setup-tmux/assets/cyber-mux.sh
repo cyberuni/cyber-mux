@@ -9,7 +9,7 @@
 #      set-environment -g CYBER_MUX_BIN '/path/to/cyber-mux')
 #   2. cyber-mux on the server's PATH, then in the usual per-user bin directories
 #      (pnpm, mise shims, ~/.local/bin, volta, bun, npm, and the newest nvm, mise, or fnm node)
-#   3. npx --yes --prefix=<this script's folder> cyber-mux@0.14.0 with node found the same way.
+#   3. npx --yes --prefix=<this script's folder> cyber-mux@0.15.0 with node found the same way.
 #      Without --prefix, npx in a pnpm workspace root that has cyber-mux as a nested dependency
 #      skips the download and fails with `cyber-mux: not found`. The working directory is unchanged.
 # Success is silent. A failure shows its first line as a tmux message, never as text in the pane.
@@ -50,7 +50,7 @@ elif command -v cyber-mux >/dev/null 2>&1; then
 elif command -v npx >/dev/null 2>&1; then
 	case $0 in */*) here=${0%/*} ;; *) here=. ;; esac
 	here=$(cd "$here" && pwd)
-	set -- npx --yes "--prefix=$here" cyber-mux@0.14.0 "$@"
+	set -- npx --yes "--prefix=$here" cyber-mux@0.15.0 "$@"
 else
 	notify "not found; install it, or set CYBER_MUX_BIN with: tmux set-environment -g CYBER_MUX_BIN /path/to/cyber-mux"
 	exit 0
